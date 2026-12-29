@@ -57,6 +57,8 @@ export function overlayPolicies(view: ReactiveVar<View>): TypePolicies {
   ) {
     const { v, id } = shown(options);
     if (existing === undefined || v === EMPTY_VIEW) return existing;
+    // A saved move's answer has no id: it's what the server said, not an item.
+    if (id === undefined) return existing;
     const { readField, toReference } = options;
     const refs = existing.filter((ref) => readField("id", ref) !== undefined);
     const ids = refs.map((ref) => readField<string>("id", ref)!);
