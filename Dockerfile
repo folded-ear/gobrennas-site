@@ -1,4 +1,4 @@
-FROM node:22.14.0-alpine AS base
+FROM node:24.24.0-alpine AS base
 RUN node --version && npm --version
 
 # Stage 1: Install dependencies

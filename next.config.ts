@@ -41,6 +41,11 @@ const nextConfig: NextConfig = {
     // Docker builds start empty, so nothing would ever read this cache.
     turbopackFileSystemCacheForBuild: !dockerBuild,
   },
+  deprecated: {
+    // Strict matching 404s every page outside (private) in dev, because of the
+    // catch-all in its @screen slot: https://github.com/vercel/next.js/issues/99830
+    looseRouteMatching: true,
+  },
   typescript: {
     // PR CI type-checks; Docker builds skip it to save time.
     ignoreBuildErrors: dockerBuild,

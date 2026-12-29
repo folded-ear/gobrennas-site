@@ -16,10 +16,13 @@ class ResizeObserverStub {
 }
 global.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
 
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
 // jsdom doesn't implement matchMedia; next-themes reads it to follow the
-// system colour scheme.
+// system colour scheme. Reduced motion makes HeroUI drop a closed toast at
+// once; otherwise it stays mounted to animate out, into the next test.
 window.matchMedia ??= ((query: string) => ({
-  matches: false,
+  matches: query === REDUCED_MOTION,
   media: query,
   onchange: null,
   addListener: () => {},
