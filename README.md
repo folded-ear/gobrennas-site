@@ -6,7 +6,7 @@ Do you use food? Do you use software? Brenna's Food Software is for you!
 
 ## Dependencies
 
-- Node 22
+- Node 24
 - pnpm as the package manager
 
 This is a [Next.js](https://nextjs.org) project bootstrapped with [
@@ -16,7 +16,8 @@ The easiest way to get the correct version of node is to use `nvm` (see https://
 `nvm install` and `nvm use` to set.
 
 If you don't already have `pnpm` installed globally as the package manager, you can enable it (assuming you have the
-correct version of node above) by running `corepack enable pnpm`.
+correct version of node above) by running `corepack enable pnpm`. `nvm` keeps this per Node version, so run it again after
+installing a new one.
 
 Then, install all the project dependencies with `pnpm install`.
 
