@@ -53,6 +53,19 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: remoteImagePatterns,
   },
+  headers() {
+    return [
+      {
+        source: "/:name(sw|service-worker).js",
+        headers: [
+          {
+            key: "Content-Type",
+            value: "application/javascript; charset=UTF-8",
+          },
+        ],
+      },
+    ];
+  },
   // Next runs with React's StrictMode by default - this can disable it.
   // reactStrictMode: false,
   async redirects() {
@@ -75,6 +88,51 @@ const nextConfig: NextConfig = {
       {
         source: "/plan/:pid/bucket/:bid",
         destination: "/planner/cook/bucket/:pid/:bid",
+        permanent: false,
+      },
+      {
+        source: "/library/recipe/:id/edit",
+        destination: "/recipes/:id/edit",
+        permanent: false,
+      },
+      {
+        source: "/library/recipe/:id/make-copy",
+        destination: "/recipes/:id",
+        permanent: false,
+      },
+      {
+        source: "/shop",
+        destination: "/shopping",
+        permanent: false,
+      },
+      {
+        source: "/add",
+        destination: "/recipes/new",
+        permanent: false,
+      },
+      {
+        source: "/tasks",
+        destination: "/planner",
+        permanent: false,
+      },
+      {
+        source: "/user-profile",
+        destination: "/profile",
+        permanent: false,
+      },
+      {
+        source: "/pantry-item-admin",
+        destination: "/pantry",
+        permanent: false,
+      },
+      {
+        source: "/foodinger",
+        destination: "/",
+        permanent: false,
+      },
+      {
+        source: "/welcome",
+        destination: "/",
         permanent: false,
       },
     ];
