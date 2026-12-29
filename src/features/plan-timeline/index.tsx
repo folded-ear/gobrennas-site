@@ -2,7 +2,7 @@
 
 import { PlanDnd } from "@/features/plan-dnd";
 import { DragSession } from "@/lib/dnd/drag-session";
-import { useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { buildPlanContext } from "./context";
 import { DayList } from "./day-list";
 import {
@@ -42,19 +42,13 @@ export function PlanTimeline({
   dnd,
 }: PlanTimelineProps) {
   const today = useToday();
-  const entries = useMemo(
-    () => buildTimeline({ plans, today }),
-    [plans, today],
-  );
+  const entries = buildTimeline({ plans, today });
   // I hold everything context needs already, so I ask for it myself
   // rather than making every caller keep one in step with my own props.
-  const context = useMemo(() => buildPlanContext({ plans }), [plans]);
+  const context = buildPlanContext({ plans });
 
-  const sectionOf = useMemo(() => sectionOfItems(entries), [entries]);
-  const rootIdSet = useMemo(
-    () => new Set(plans.flatMap((plan) => plan.rootIds)),
-    [plans],
-  );
+  const sectionOf = sectionOfItems(entries);
+  const rootIdSet = new Set(plans.flatMap((plan) => plan.rootIds));
 
   const timelineDnd: TimelineDnd | undefined = dnd
     ? { ...dnd, rootIds: rootIdSet, sectionOf }

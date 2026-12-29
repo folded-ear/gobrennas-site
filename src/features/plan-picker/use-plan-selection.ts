@@ -6,7 +6,7 @@ import {
   SelectionMode,
 } from "@/lib/plan-selection";
 import { formatIdSet, parseIdSet } from "@/lib/preferences";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 function parse(value: string | null | undefined, mode: SelectionMode) {
   if (mode === "multiple") return parseIdSet(value);
@@ -30,10 +30,7 @@ export function usePlanSelection(
 ): [string[], (ids: string[]) => void] {
   const stored = usePreference(preferenceName);
   const [setPreference] = useSetPreference(preferenceName);
-  const ids = useMemo(
-    () => resolveSelection(parse(stored, mode), plans, mode),
-    [stored, plans, mode],
-  );
+  const ids = resolveSelection(parse(stored, mode), plans, mode);
 
   const needsFilling = ids.length > 0 && parse(stored, mode).length === 0;
   const filling = needsFilling ? format(ids, mode) : null;
@@ -44,9 +41,6 @@ export function usePlanSelection(
     void setPreference(filling);
   }, [filling, setPreference]);
 
-  const setIds = useCallback(
-    (next: string[]) => setPreference(format(next, mode)),
-    [setPreference, mode],
-  );
+  const setIds = (next: string[]) => setPreference(format(next, mode));
   return [ids, setIds];
 }

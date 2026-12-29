@@ -1,5 +1,5 @@
 import { ToggleStatus } from "@/features/plan-status";
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import {
   buildShoppingList,
   ShoppingList,
@@ -31,7 +31,7 @@ export function useShoppingList(
 ): ShoppingListState {
   const planKey = plans.map((it) => it.id).join();
   const [held, setHeld] = useState(NONE_HELD);
-  const list = useMemo(() => buildShoppingList(plans, held), [plans, held]);
+  const list = buildShoppingList(plans, held);
   const statuses = statusesOf(list);
   const [seen, setSeen] = useState<Seen>({ planKey, statuses });
   if (seen.planKey !== planKey) {

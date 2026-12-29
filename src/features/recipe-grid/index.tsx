@@ -4,7 +4,7 @@ import { LibrarySearchScope } from "@/__generated__/graphql";
 import { RecipeCard } from "@/features/recipe-card";
 import { useSuspenseQuery } from "@apollo/client/react";
 import { Spinner } from "@heroui/react";
-import { useMemo, useTransition } from "react";
+import { useTransition } from "react";
 import useInfiniteScroll from "react-infinite-scroll-hook";
 import { GetRecipeGridDocument } from "./__generated__/getRecipeGrid.generated";
 
@@ -19,15 +19,10 @@ export function RecipeGrid({ query, scope }: RecipeGridProps) {
   });
   const [loading, doLoadMore] = useTransition();
 
-  const { recipes, endCursor, hasNextPage } = useMemo(() => {
-    const conn = data?.library?.recipes;
-    const pageInfo = conn?.pageInfo;
-    return {
-      recipes: conn?.edges.map((it) => it.node) ?? [],
-      endCursor: pageInfo?.endCursor ?? "",
-      hasNextPage: !!pageInfo?.hasNextPage,
-    };
-  }, [data?.library]);
+  const conn = data?.library?.recipes;
+  const recipes = conn?.edges.map((it) => it.node) ?? [];
+  const endCursor = conn?.pageInfo?.endCursor ?? "";
+  const hasNextPage = !!conn?.pageInfo?.hasNextPage;
 
   const [infiniteRef] = useInfiniteScroll({
     loading,

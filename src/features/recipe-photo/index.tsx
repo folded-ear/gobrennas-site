@@ -1,7 +1,6 @@
 import { FragmentType } from "@apollo/client";
 import { useFragment } from "@apollo/client/react";
 import Image, { ImageProps } from "next/image";
-import { useMemo } from "react";
 import {
   RecipePhotoFragment,
   RecipePhotoFragmentDoc,
@@ -28,15 +27,11 @@ export function RecipePhoto({
     from: recipe,
   });
 
-  const focus = useMemo(() => {
-    let focus = data?.focus;
-    if (!focus) return [0.5, 0.5];
-    // This cast is safe, as GraphQL ensures the array has well-defined
-    // elements. I believe Apollo's DeepPartialObject is incorrectly relaxing
-    // the type to BOTH the array may be missing (legit) or that any element of
-    // the array may be missing (not legit).
-    return [...focus, 0.5, 0.5] as number[];
-  }, [data?.focus]);
+  // This cast is safe, as GraphQL ensures the array has well-defined
+  // elements. I believe Apollo's DeepPartialObject is incorrectly relaxing
+  // the type to BOTH the array may be missing (legit) or that any element of
+  // the array may be missing (not legit).
+  const focus = [...(data?.focus ?? []), 0.5, 0.5] as number[];
 
   if (!complete) return null;
 

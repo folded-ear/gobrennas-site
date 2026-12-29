@@ -4,16 +4,11 @@ import { RecognizedRangeType } from "@/__generated__/graphql";
 import { Morsel } from "@/features/morsel";
 import { createChoiceHistory } from "@/features/morsel/choice-history";
 import { readSelection } from "@/features/morsel/editor-dom";
-import type {
-  MorselChoice,
-  MorselRecognition,
-  TextRange,
-} from "@/features/morsel/types";
+import type { MorselChoice, TextRange } from "@/features/morsel/types";
 import { Button } from "@heroui/react";
 import {
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type KeyboardEventHandler,
@@ -78,10 +73,7 @@ export function IngredientInput({
   });
   const result = row.recognition?.raw === row.raw ? row.recognition : undefined;
   const parts = result ? recognizedParts(result) : undefined;
-  const morselRecognition = useMemo<MorselRecognition | undefined>(() => {
-    if (!result) return undefined;
-    return toMorselRecognition(result);
-  }, [result]);
+  const morselRecognition = result ? toMorselRecognition(result) : undefined;
 
   return (
     <div className="min-w-0 flex-1">

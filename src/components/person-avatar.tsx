@@ -1,7 +1,6 @@
 import { displayName } from "@/lib/people";
 import { Avatar, type AvatarRootProps } from "@heroui/react";
 import { getImageProps } from "next/image";
-import { useMemo } from "react";
 
 type PersonAvatarProps = {
   name: string | null;
@@ -21,21 +20,15 @@ export function PersonAvatar({
   size = "sm",
 }: PersonAvatarProps) {
   const label = displayName({ name, email });
-  const imgProps = useMemo(() => {
-    if (!imageUrl || process.env.NEXT_PUBLIC_CACHE_USER_AVATARS !== "true") {
-      return {
-        src: imageUrl ?? undefined,
-        alt: label,
-      };
-    }
-    const { props } = getImageProps({
-      src: imageUrl,
-      alt: label,
-      fill: true,
-      sizes: "48px",
-    });
-    return props;
-  }, [label, imageUrl]);
+  const imgProps =
+    imageUrl && process.env.NEXT_PUBLIC_CACHE_USER_AVATARS === "true"
+      ? getImageProps({
+          src: imageUrl,
+          alt: label,
+          fill: true,
+          sizes: "48px",
+        }).props
+      : { src: imageUrl ?? undefined, alt: label };
   return (
     <Avatar size={size} title={label}>
       <Avatar.Image {...imgProps} />
