@@ -1,4 +1,3 @@
-const fetch = require("cross-fetch");
 const fs = require("fs");
 
 const [_, _1, apiUrl, outputFile] = process.argv;
