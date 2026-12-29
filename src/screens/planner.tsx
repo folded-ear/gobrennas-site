@@ -53,7 +53,7 @@ import { useApolloClient, useSuspenseQuery } from "@apollo/client/react";
 import { Button } from "@heroui/react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 // Only the viewer's browser knows the viewer's date, so the timeline never
 // renders on the server.
@@ -114,22 +114,30 @@ export function Planner() {
   const [creatingPlan, setCreatingPlan] = useState(false);
 
   const plans = data.planner.plans;
-  const directory = buildPlanDirectory(plans);
+  const directory = useMemo(() => buildPlanDirectory(plans), [plans]);
   const [planIds, setPlanIds] = usePlanSelection(
     PREF_PLANNER_PLANS,
     plans,
     "multiple",
   );
   useWatchPlans(planIds);
-  const shownPlans = orderPlans(plans).filter((plan) =>
-    planIds.includes(plan.id),
+  const shownPlans = useMemo(
+    () => orderPlans(plans).filter((plan) => planIds.includes(plan.id)),
+    [plans, planIds],
   );
-  const timelinePlans = shownPlans.map((plan) => ({
-    rootIds: plan.children.map((it) => it.id),
-    items: plan.descendants,
-    buckets: plan.buckets,
-  }));
-  const items = shownPlans.flatMap((plan) => plan.descendants);
+  const timelinePlans = useMemo(
+    () =>
+      shownPlans.map((plan) => ({
+        rootIds: plan.children.map((it) => it.id),
+        items: plan.descendants,
+        buckets: plan.buckets,
+      })),
+    [shownPlans],
+  );
+  const items = useMemo(
+    () => shownPlans.flatMap((plan) => plan.descendants),
+    [shownPlans],
+  );
   const selected = items.find((it) => it.id === openItemId(open.value));
   // A closing screen slides away still showing what it showed, not an
   // empty panel.
@@ -146,26 +154,35 @@ export function Planner() {
   const shown = items.find((it) => it.id === openItemId(shownOpen));
   const shownPlan = plans.find((plan) => plan.id === openPlanId(shownOpen));
   const shownSectionKey = openSectionKey(shownOpen);
-  const shownSection =
-    shownSectionKey === undefined
-      ? null
-      : buildSection(timelinePlans, shownSectionKey);
-  // A section's own items head its screen's tree, each with everything
-  // below it, however deep.
-  const descendants: readonly PlanItemNode[] = shown
-    ? buildSubtree(items, shown.id)
-    : (shownSection?.roots ?? []).map((root) => ({
-        item: root.item,
-        children: buildSubtree(items, root.item.id),
-      }));
+  const shownSection = useMemo(
+    () =>
+      shownSectionKey === undefined
+        ? null
+        : buildSection(timelinePlans, shownSectionKey),
+    [timelinePlans, shownSectionKey],
+  );
+  const descendants = useMemo((): readonly PlanItemNode[] => {
+    if (shown) return buildSubtree(items, shown.id);
+    // A section's own items head its screen's tree, each with everything
+    // below it, however deep.
+    return (shownSection?.roots ?? []).map((root) => ({
+      item: root.item,
+      children: buildSubtree(items, root.item.id),
+    }));
+  }, [items, shown, shownSection]);
   const isOpen =
     isManaging(open.value) ||
     selected !== undefined ||
     (openSectionKey(open.value) !== undefined && shownSection !== null);
-  const tree = buildPlanTree(
-    shownPlans.flatMap((plan) => [plan, ...plan.descendants]),
+  const tree = useMemo(
+    () =>
+      buildPlanTree(shownPlans.flatMap((plan) => [plan, ...plan.descendants])),
+    [shownPlans],
   );
-  const context = buildPlanContext({ plans: timelinePlans });
+  const context = useMemo(
+    () => buildPlanContext({ plans: timelinePlans }),
+    [timelinePlans],
+  );
   const moves = usePlanMoves({ plans: shownPlans, tree });
   const changeable = new Set(
     shownPlans.filter(canChangePlan).map((plan) => plan.id),

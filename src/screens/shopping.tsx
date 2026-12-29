@@ -21,6 +21,7 @@ import { canChangePlan, orderPlans } from "@/lib/plans";
 import { PREF_SHOPPING_PLANS } from "@/lib/preferences";
 import { ShoppingDocument } from "@/screens/__generated__/shopping.generated";
 import { useSuspenseQuery } from "@apollo/client/react";
+import { useMemo } from "react";
 
 export function Shopping() {
   const { data } = useSuspenseQuery(ShoppingDocument);
@@ -32,20 +33,25 @@ export function Shopping() {
     "multiple",
   );
   useWatchPlans(planIds);
-  const shownPlans = orderPlans(plans).filter((plan) =>
-    planIds.includes(plan.id),
+  const shownPlans = useMemo(
+    () => orderPlans(plans).filter((plan) => planIds.includes(plan.id)),
+    [plans, planIds],
   );
   // Only the shopped plans, so indicators show when several are shopped.
-  const directory = buildPlanDirectory(shownPlans);
-  const shoppingPlans = shownPlans.map((plan) => ({
-    id: plan.id,
-    name: plan.name,
-    color: plan.color,
-    changeable: canChangePlan(plan),
-    rootIds: plan.children.map((it) => it.id),
-    items: plan.descendants,
-    buckets: plan.buckets,
-  }));
+  const directory = useMemo(() => buildPlanDirectory(shownPlans), [shownPlans]);
+  const shoppingPlans = useMemo(
+    () =>
+      shownPlans.map((plan) => ({
+        id: plan.id,
+        name: plan.name,
+        color: plan.color,
+        changeable: canChangePlan(plan),
+        rootIds: plan.children.map((it) => it.id),
+        items: plan.descendants,
+        buckets: plan.buckets,
+      })),
+    [shownPlans],
+  );
   const { list, sweep } = useShoppingList(shoppingPlans);
   const storeMoves = useStoreMoves(list);
 
@@ -53,8 +59,10 @@ export function Shopping() {
   useWatchPosition(permission === "granted");
   const stamper = usePositionStamper();
 
-  const tree = buildPlanTree(
-    shownPlans.flatMap((plan) => [plan, ...plan.descendants]),
+  const tree = useMemo(
+    () =>
+      buildPlanTree(shownPlans.flatMap((plan) => [plan, ...plan.descendants])),
+    [shownPlans],
   );
 
   return (
