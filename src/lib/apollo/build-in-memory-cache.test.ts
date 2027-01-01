@@ -4,7 +4,7 @@ import { buildView } from "@/features/page-engine/view";
 import { PlanPickerPlanFragmentDoc } from "@/features/plan-picker/__generated__/planPickerPlan.generated";
 import { PlanItemStatusFragmentDoc } from "@/features/plan-status/__generated__/planItemStatus.generated";
 import { RecipesDocument } from "@/screens/__generated__/recipes.generated";
-import { gql } from "@apollo/client";
+import { gql, type TypedDocumentNode } from "@apollo/client";
 import { describe, expect, it } from "vitest";
 import { buildInMemoryCache } from "./build-in-memory-cache";
 
@@ -21,6 +21,39 @@ const MUTATE_TREE = gql`
         children {
           id
           name
+        }
+      }
+    }
+  }
+`;
+
+const USES: TypedDocumentNode<unknown> = gql`
+  query uses($ingredientId: ID!) {
+    library {
+      recipes(ingredients: [$ingredientId], scope: EVERYONE) {
+        edges {
+          cursor
+          node {
+            id
+          }
+        }
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+      }
+    }
+  }
+`;
+
+const PANTRY_PAGE: TypedDocumentNode<unknown> = gql`
+  query pantryPage($after: Cursor) {
+    pantry {
+      pantryItems(search: { after: $after }) {
+        edges {
+          node {
+            id
+          }
         }
       }
     }
@@ -301,5 +334,68 @@ describe("photo jobs", () => {
     });
 
     expect(cache.readQuery({ query: JOB_LIST })).toEqual(list);
+  });
+});
+
+describe("search results", () => {
+  it("keeps each ingredient's recipes apart", () => {
+    const cache = buildInMemoryCache();
+    const usesOf = (ingredientId: string) => ({
+      query: USES,
+      variables: { ingredientId },
+    });
+    const result = (recipeId: string) => ({
+      library: {
+        __typename: "LibraryQuery",
+        recipes: {
+          __typename: "RecipeConnection",
+          edges: [
+            {
+              __typename: "RecipeConnectionEdge",
+              cursor: "b2Zmc2V0LTA=",
+              node: { __typename: "Recipe", id: recipeId },
+            },
+          ],
+          pageInfo: {
+            __typename: "PageInfo",
+            hasNextPage: false,
+            endCursor: "b2Zmc2V0LTA=",
+          },
+        },
+      },
+    });
+
+    cache.writeQuery({ ...usesOf("1"), data: result("70") });
+    cache.writeQuery({ ...usesOf("2"), data: result("80") });
+
+    expect(cache.readQuery(usesOf("1"))).toEqual(result("70"));
+    expect(cache.readQuery(usesOf("2"))).toEqual(result("80"));
+  });
+
+  it("keeps a page of pantry items when another arrives", () => {
+    const cache = buildInMemoryCache();
+    const pageAfter = (after: string | null) => ({
+      query: PANTRY_PAGE,
+      variables: { after },
+    });
+    const result = (id: string) => ({
+      pantry: {
+        __typename: "PantryQuery",
+        pantryItems: {
+          __typename: "PantryItemConnection",
+          edges: [
+            {
+              __typename: "PantryItemConnectionEdge",
+              node: { __typename: "PantryItem", id },
+            },
+          ],
+        },
+      },
+    });
+
+    cache.writeQuery({ ...pageAfter(null), data: result("1") });
+    cache.writeQuery({ ...pageAfter("b2Zmc2V0LTA="), data: result("2") });
+
+    expect(cache.readQuery(pageAfter(null))).toEqual(result("1"));
   });
 });

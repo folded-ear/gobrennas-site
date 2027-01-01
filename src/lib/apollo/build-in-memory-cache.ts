@@ -33,9 +33,11 @@ export function buildInMemoryCache() {
       },
       // The job list and single jobs are read by separate queries.
       TextractQuery: { merge: true },
+      // Each page of a search is read by its own query.
+      PantryQuery: { merge: true },
       LibraryQuery: {
         fields: {
-          recipes: relayStylePagination(["scope", "query"]),
+          recipes: relayStylePagination(["scope", "query", "ingredients"]),
           suggestRecipesToCook: relayStylePagination(false),
         },
       },
