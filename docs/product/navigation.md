@@ -15,6 +15,8 @@ away and lets focused content slide in without losing the user's place.
 - Tabs along the bottom of the screen lead to the Library, the Planner,
   Shopping, and the Profile, in that order. The Profile tab shows the user's
   avatar.
+- In dev mode, large screens also have a tab for the [Pantry](pantry.md),
+  between Shopping and the Profile.
 - The tab for the section the current page belongs to is marked.
 - Each section's page has a header that stays at the top as the page
   scrolls, holding the section's title and controls.
@@ -56,8 +58,7 @@ away and lets focused content slide in without losing the user's place.
 
 ## Not included
 
-- Links to saved searches or the pantry. Their pages remain at their
-  addresses.
+- Links to saved searches. Their page remains at its address.
 - A light/dark toggle. The app follows the device's setting.
 - Layouts that make particular use of larger screens.
 
@@ -67,6 +68,7 @@ away and lets focused content slide in without losing the user's place.
 
 ## Related documents
 
+- [Pantry](pantry.md)
 - [Planner](planner.md)
 - [Profile](profile.md)
 - [Recipes](recipes.md)

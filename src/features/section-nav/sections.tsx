@@ -1,4 +1,9 @@
-import { LibraryIcon, PlannerIcon, ShoppingCartIcon } from "@/components/icons";
+import {
+  LibraryIcon,
+  PantryIcon,
+  PlannerIcon,
+  ShoppingCartIcon,
+} from "@/components/icons";
 import { ReactNode } from "react";
 
 /** One of the app's top-level sections, as the section nav offers it. */
@@ -8,6 +13,8 @@ export type Section = {
   readonly href: string;
   /** Left out, the section is drawn with the viewer's own avatar. */
   readonly icon?: ReactNode;
+  /** Whether I'm only for dev mode, on large screens. */
+  readonly isDevOnly?: boolean;
   /** Whether a path belongs to me. */
   readonly matches: (pathname: string) => boolean;
 };
@@ -38,6 +45,14 @@ export const SECTIONS: readonly Section[] = [
     href: "/shopping",
     icon: <ShoppingCartIcon />,
     matches: under("/shopping"),
+  },
+  {
+    id: "pantry",
+    label: "Pantry",
+    href: "/pantry",
+    icon: <PantryIcon />,
+    isDevOnly: true,
+    matches: under("/pantry"),
   },
   {
     id: "profile",
