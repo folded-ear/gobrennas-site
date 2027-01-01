@@ -14,14 +14,18 @@ function Editor({
   initial = [],
   options = suggestions,
   disabled = false,
+  opensWithList,
 }: {
   initial?: string[];
   options?: LabelSuggestions;
   disabled?: boolean;
+  opensWithList?: boolean;
 }) {
   const [value, setValue] = useState(initial);
   return (
     <LabelEditor
+      label="Recipe labels"
+      opensWithList={opensWithList}
       value={value}
       onChange={setValue}
       suggestions={options}
@@ -37,6 +41,39 @@ const addedLabels = () =>
   screen.getByRole("grid", { name: "Added recipe labels" });
 
 describe("LabelEditor", () => {
+  it("is ready to type in when it opens with its list", async () => {
+    const user = userEvent.setup();
+    render(<Editor opensWithList />);
+
+    expect(input()).toHaveFocus();
+    await user.keyboard("veg{ArrowDown}{Enter}{Escape}");
+
+    expect(within(addedLabels()).getByText("Vegetarian")).toBeVisible();
+  });
+
+  it("is named for what it labels", async () => {
+    const user = userEvent.setup();
+    render(
+      <LabelEditor
+        label="Pantry labels"
+        value={["Produce"]}
+        onChange={() => {}}
+        suggestions={suggestions}
+      />,
+    );
+
+    expect(
+      screen.getByRole("grid", { name: "Added pantry labels" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Clear pantry labels" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Pantry labels/ }));
+    expect(
+      screen.getByRole("searchbox", { name: "Search pantry labels" }),
+    ).toBeVisible();
+  });
+
   it("filters suggestions and selects multiple labels without closing the menu", async () => {
     const user = userEvent.setup();
     render(<Editor />);

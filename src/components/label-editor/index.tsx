@@ -10,7 +10,7 @@ import {
   Tag,
   TagGroup,
 } from "@heroui/react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { labelKey, normalizeLabel, normalizeLabels } from "./labels";
 
 export type LabelSuggestions = {
@@ -21,23 +21,33 @@ export type LabelSuggestions = {
 };
 
 type LabelEditorProps = {
+  /** What my labels are, e.g. "Recipe labels". */
+  label: string;
   value: string[];
   onChange: (labels: string[]) => void;
   onEdit?: () => void;
   isDisabled?: boolean;
   suggestions?: LabelSuggestions;
+  /** Whether I appear with my list open, ready to type in. */
+  opensWithList?: boolean;
 };
 
 export function LabelEditor({
+  label,
   value,
   onChange,
   onEdit,
   isDisabled = false,
   suggestions,
+  opensWithList = false,
 }: LabelEditorProps) {
   const [input, setInput] = useState("");
-  const [isOpen, setIsOpen] = useState(false);
-  const triggerRef = useRef<HTMLDivElement>(null);
+  const [trigger, setTrigger] = useState<HTMLDivElement | null>(null);
+  const [chosenOpen, setIsOpen] = useState<boolean | null>(null);
+  // The list takes focus only if it opens once its trigger exists.
+  const isOpen = chosenOpen ?? (opensWithList && trigger !== null);
+  const noun = label.toLowerCase();
+
   const candidate = normalizeLabel(input);
   const candidateKey = labelKey(candidate);
   const available = normalizeLabels([...(suggestions?.labels ?? []), ...value]);
@@ -101,9 +111,9 @@ export function LabelEditor({
         setInput("");
       }}
     >
-      <Label className="text-xs">Recipe labels</Label>
+      <Label className="text-xs">{label}</Label>
       <Autocomplete.Trigger
-        ref={triggerRef}
+        ref={setTrigger}
         tabIndex={-1}
         className="min-h-0 py-xs ps-sm"
       >
@@ -113,7 +123,7 @@ export function LabelEditor({
               defaultChildren
             ) : (
               <TagGroup
-                aria-label="Added recipe labels"
+                aria-label={`Added ${noun}`}
                 onClick={(event) => event.stopPropagation()}
                 size="sm"
                 disabledKeys={isDisabled ? value.map(labelKey) : []}
@@ -121,7 +131,7 @@ export function LabelEditor({
                   changeLabels(
                     value.filter((label) => !keys.has(labelKey(label))),
                   );
-                  if (value.length === keys.size) triggerRef.current?.focus();
+                  if (value.length === keys.size) trigger?.focus();
                 }}
               >
                 <TagGroup.List>
@@ -140,9 +150,9 @@ export function LabelEditor({
           }
         </Autocomplete.Value>
         <Autocomplete.ClearButton
-          aria-label="Clear recipe labels"
+          aria-label={`Clear ${noun}`}
           tabIndex={value.length > 0 ? 0 : -1}
-          onClick={() => triggerRef.current?.focus()}
+          onClick={() => trigger?.focus()}
         />
         <Autocomplete.Indicator />
       </Autocomplete.Trigger>
@@ -179,7 +189,7 @@ export function LabelEditor({
         >
           <SearchField
             autoFocus
-            aria-label="Search recipe labels"
+            aria-label={`Search ${noun}`}
             variant="secondary"
             isDisabled={isDisabled}
           >

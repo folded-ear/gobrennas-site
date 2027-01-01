@@ -1,5 +1,5 @@
 import type { IngredientInfo } from "@/__generated__/graphql";
-import { normalizeLabels } from "@/features/label-editor/labels";
+import { normalizeLabels } from "@/components/label-editor/labels";
 import { z } from "zod";
 import { ingredientDraftSchema, newIngredientDraft } from "./ingredient-draft";
 import { toIngredientRefInfo } from "./ingredient-recognition";
