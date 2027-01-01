@@ -99,10 +99,11 @@ function LoadedRecipeEditor({
   const remove = useDeleteRecipe(snapshot.recipe, onDeleted);
   async function submit(draft: RecipeDraft, asCopy = copy) {
     let savedId: string;
+    const removePhoto = draft.photo === "removed";
     if (asCopy) {
       const info = toRecipeCopy(draft, snapshot.draft, snapshot.recipe);
       const result = await createRecipeFrom({
-        variables: { sourceRecipeId: recipe.id, info },
+        variables: { sourceRecipeId: recipe.id, info, noPhoto: removePhoto },
       });
       const id = result.data?.library.createRecipeFrom.id;
       if (!id || id === recipe.id)
@@ -111,9 +112,16 @@ function LoadedRecipeEditor({
     } else {
       if (!recipe.mine) throw new Error("Recipe is not editable.");
       const info = toRecipeUpdate(draft, snapshot.draft, snapshot.recipe);
-      const result = await updateRecipe({ variables: { id: recipe.id, info } });
+      const result = await updateRecipe({
+        variables: { id: recipe.id, info, removePhoto },
+      });
       if (result.data?.library.updateRecipe.id !== recipe.id)
         throw new Error("Update returned no matching recipe.");
+      if (removePhoto) {
+        const removal = result.data.photoRemoval?.removeRecipePhoto;
+        if (removal?.id !== recipe.id || removal.photo)
+          throw new Error("Update didn't remove the photo.");
+      }
       savedId = recipe.id;
     }
     client.cache.batch({

@@ -3,26 +3,38 @@ import {
   soupPhoto,
   stubPhotoBrowser,
 } from "@/lib/recipe-photo/test/browser";
-import { MAX_PHOTO_BYTES, type UploadPhoto } from "@/lib/recipe-photo/types";
+import {
+  MAX_PHOTO_BYTES,
+  type SavedPhoto,
+  type UploadPhoto,
+} from "@/lib/recipe-photo/types";
 import { act, cleanup, render, screen, userEvent, waitFor } from "@/test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PhotoEditor } from "./index";
 import { usePhotoUpload } from "./use-photo-upload";
 
+const savedPie: SavedPhoto = {
+  url: "https://photos.example.test/pie.jpg",
+  focus: [0.2, 0.8],
+};
+
 function Editor({
   upload,
+  saved,
   disabled = false,
 }: {
   upload: UploadPhoto;
+  saved?: SavedPhoto;
   disabled?: boolean;
 }) {
-  const photo = usePhotoUpload(upload);
+  const photo = usePhotoUpload(upload, saved);
+  const change = photo.savedPhoto();
   return (
     <>
       <PhotoEditor photo={photo} isDisabled={disabled} onEdit={() => {}} />
       <button disabled={!photo.canSave()}>Save</button>
       <output aria-label="Uploaded photo">
-        {photo.savedPhoto()?.filename ?? "none"}
+        {change === "removed" ? change : (change?.filename ?? "none")}
       </output>
     </>
   );
@@ -155,6 +167,97 @@ describe("recipe photo editor", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
     await act(async () => pending.resolve("scratch/late.jpg"));
     expect(screen.getByLabelText("Uploaded photo")).toHaveTextContent("none");
+  });
+
+  it("discards a saved photo by keyboard, then restores it with its saved focus", async () => {
+    const user = userEvent.setup();
+    render(<Editor upload={vi.fn<UploadPhoto>()} saved={savedPie} />);
+    screen.getByRole("button", { name: "Photo focus" }).focus();
+    await user.keyboard("{ArrowRight}");
+
+    screen.getByRole("button", { name: "Discard photo" }).focus();
+    await user.keyboard("{Enter}");
+
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Photo will be removed when you save."),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Uploaded photo")).toHaveTextContent(
+      "removed",
+    );
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Restore photo" })).toHaveFocus();
+
+    await user.keyboard("{Enter}");
+
+    expect(
+      screen.getByRole("img", { name: "Selected recipe photo" }),
+    ).toHaveAttribute("src", savedPie.url);
+    expect(
+      screen.getByRole("img", { name: "Narrow crop preview" }),
+    ).toHaveStyle({ objectPosition: "20% 80%" });
+    expect(screen.getByLabelText("Uploaded photo")).toHaveTextContent("none");
+    expect(screen.getByRole("button", { name: "Discard photo" })).toHaveFocus();
+  });
+
+  it("replaces a discarded saved photo, and returns to the saved one when the replacement is discarded", async () => {
+    const user = userEvent.setup();
+    render(<Editor upload={async () => "scratch/soup.jpg"} saved={savedPie} />);
+    await user.click(screen.getByRole("button", { name: "Discard photo" }));
+    await user.upload(screen.getByLabelText("Recipe photo"), soupPhoto());
+    await waitFor(() =>
+      expect(screen.getByLabelText("Uploaded photo")).toHaveTextContent(
+        "scratch/soup.jpg",
+      ),
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Discard replacement" }),
+    );
+
+    expect(
+      screen.getByRole("img", { name: "Selected recipe photo" }),
+    ).toHaveAttribute("src", savedPie.url);
+    expect(screen.getByLabelText("Uploaded photo")).toHaveTextContent("none");
+  });
+
+  it("keeps a removal when the next pick is invalid", async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    render(<Editor upload={vi.fn<UploadPhoto>()} saved={savedPie} />);
+    await user.click(screen.getByRole("button", { name: "Discard photo" }));
+    await user.upload(
+      screen.getByLabelText("Recipe photo"),
+      new File(["notes"], "notes.txt", { type: "text/plain" }),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose a JPEG");
+    expect(screen.getByLabelText("Uploaded photo")).toHaveTextContent(
+      "removed",
+    );
+    expect(
+      screen.getByRole("button", { name: "Restore photo" }),
+    ).toBeInTheDocument();
+  });
+
+  it("cancels preparing a replacement without discarding the saved photo", async () => {
+    const user = userEvent.setup();
+    controlImageDecoding();
+    render(<Editor upload={vi.fn<UploadPhoto>()} saved={savedPie} />);
+    await user.upload(screen.getByLabelText("Recipe photo"), soupPhoto());
+    await user.click(
+      screen.getByRole("button", { name: "Discard replacement" }),
+    );
+    expect(screen.queryByText("Preparing photo…")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Selected recipe photo" }),
+    ).toHaveAttribute("src", savedPie.url);
+    expect(screen.getByLabelText("Uploaded photo")).toHaveTextContent("none");
+  });
+
+  it("offers nothing to discard without a photo", () => {
+    render(<Editor upload={vi.fn<UploadPhoto>()} />);
+    expect(
+      screen.queryByRole("button", { name: /discard|restore/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("rejects unsupported files with a useful message", async () => {

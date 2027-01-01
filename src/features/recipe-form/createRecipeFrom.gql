@@ -1,6 +1,14 @@
-mutation createRecipeFrom($sourceRecipeId: ID!, $info: IngredientInfo!) {
+mutation createRecipeFrom(
+  $sourceRecipeId: ID!
+  $info: IngredientInfo!
+  $noPhoto: Boolean = false
+) {
   library {
-    createRecipeFrom(sourceRecipeId: $sourceRecipeId, info: $info) {
+    createRecipeFrom(
+      sourceRecipeId: $sourceRecipeId
+      info: $info
+      noPhoto: $noPhoto
+    ) {
       id
     }
   }

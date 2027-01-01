@@ -11,9 +11,13 @@ import { useEffect, useRef, useState } from "react";
 type UploadState =
   | { status: "empty" }
   | { status: "saved" }
+  | { status: "removed" }
   | { status: "uploading"; progress?: number }
   | { status: "ready"; filename: string }
   | { status: "error"; message: string };
+
+/** What discarding would undo, which depends on the photo's state. */
+type Discardable = "photo" | "replacement" | "removal";
 
 export function usePhotoUpload(
   upload: UploadPhoto | undefined,
@@ -124,41 +128,61 @@ export function usePhotoUpload(
     }
   }
 
-  function clear() {
+  function reset(next: UploadState, previewUrl: string | undefined) {
     cancelPreparation();
     setSelectionError(undefined);
     active.current?.abort();
     file.current = undefined;
     changePreview(undefined);
-    setPreviewUrl(existingPhoto?.url);
+    setPreviewUrl(previewUrl);
     setFocus(initialFocus);
-    update({ status: existingPhoto ? "saved" : "empty" });
+    update(next);
+  }
+
+  function currentDiscardable(): Discardable | undefined {
+    if (!existingPhoto)
+      return state.status === "empty" && !isPreparing ? undefined : "photo";
+    if (isPreparing) return "replacement";
+    if (state.status === "saved") return "photo";
+    if (state.status === "removed") return "removal";
+    return "replacement";
+  }
+  const discardable = currentDiscardable();
+
+  function discard() {
+    if (!existingPhoto) reset({ status: "empty" }, undefined);
+    else if (discardable === "photo") reset({ status: "removed" }, undefined);
+    else reset({ status: "saved" }, existingPhoto.url);
   }
 
   return {
     state,
-    hasSavedPhoto: !!existingPhoto,
     isPreparing,
     selectionError,
     previewUrl,
     focus,
     setFocus,
     select,
-    clear,
+    discardable,
+    discard,
     retry: () => {
       cancelPreparation();
       if (file.current) void start(file.current);
     },
     canSave: () =>
       !preparing.current &&
-      ["empty", "saved", "ready"].includes(currentState.current.status),
+      ["empty", "saved", "removed", "ready"].includes(
+        currentState.current.status,
+      ),
     savedPhoto: () =>
-      currentState.current.status === "ready"
-        ? { filename: currentState.current.filename, focus }
-        : currentState.current.status === "saved" &&
-            (focus[0] !== initialFocus[0] || focus[1] !== initialFocus[1])
-          ? { focus }
-          : undefined,
+      currentState.current.status === "removed"
+        ? ("removed" as const)
+        : currentState.current.status === "ready"
+          ? { filename: currentState.current.filename, focus }
+          : currentState.current.status === "saved" &&
+              (focus[0] !== initialFocus[0] || focus[1] !== initialFocus[1])
+            ? { focus }
+            : undefined,
     invalidateAfterSaveFailure: () => {
       if (file.current && currentState.current.status === "ready") {
         // The API may have consumed the scratch file before the save failed.

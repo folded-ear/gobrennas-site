@@ -111,6 +111,10 @@ How the recipe forms handle drafts, validation, and saving. The code is in
   saved photo sends no photo fields; changing only its focus sends no
   filename. Clearing a replacement restores the saved photo; upload retries
   apply only to new files.
+- Removing the saved photo is its own photo state, and its own value in the
+  draft, since a draft without a photo means "unchanged". The serializer
+  leaves it out of the recipe info. An update asks for the removal in the same
+  request, so the two share a transaction; a copy asks for no photo.
 
 ## Tests
 

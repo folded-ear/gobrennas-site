@@ -187,7 +187,16 @@ type LibraryMutation {
   Create a new recipe in your library, from the passed info, which is based
   on the passed source recipe id.
   """
-  createRecipeFrom(info: IngredientInfo!, sourceRecipeId: ID!): Recipe!
+  createRecipeFrom(
+    info: IngredientInfo!,
+    """
+
+    Whether to skip copying the source recipe's photo, if it has one. A
+    photo supplied in the passed info is still set.
+    """
+    noPhoto: Boolean = false,
+    sourceRecipeId: ID!
+  ): Recipe!
   "Delete a recipe from your library."
   deleteRecipe(id: ID!): Deletion!
   history(recipeId: ID!): RecipeHistoryMutation
