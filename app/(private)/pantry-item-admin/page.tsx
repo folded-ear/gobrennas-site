@@ -1,15 +1,15 @@
 import { isAuthenticated, isDeveloper } from "@/data-rsc/is-authenticated";
-import { Pantry } from "@/screens/pantry";
+import { PantryItemAdmin } from "@/screens/pantry-item-admin";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 export const metadata: Metadata = {
-  title: "Pantry Management",
+  title: "Pantry Item Admin",
   description: "...",
 };
 
-export default async function PantryView() {
+export default async function PantryItemAdminView() {
   // Signed out, this acts as every other private page does.
   if ((await isAuthenticated()) && !(await isDeveloper())) notFound();
-  return <Pantry />;
+  return <PantryItemAdmin />;
 }

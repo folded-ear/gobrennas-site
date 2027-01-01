@@ -1,4 +1,4 @@
-fragment pantryTable on PantryItem {
+fragment pantryItemTable on PantryItem {
   id
   name
   storeOrder

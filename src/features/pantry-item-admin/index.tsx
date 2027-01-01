@@ -7,7 +7,7 @@ import { SectionHeader } from "@/components/section-header";
 import type { FragmentType } from "@apollo/client";
 import { Alert, Button, SearchField, Skeleton } from "@heroui/react";
 import { type Ref, useEffect, useRef, useState } from "react";
-import type { PantryTableFragment } from "./__generated__/pantryTable.generated";
+import type { PantryItemTableFragment } from "./__generated__/pantryItemTable.generated";
 import { type ColumnId, ColumnMenu, COLUMNS_AT_FIRST } from "./column-menu";
 import {
   deselect,
@@ -22,11 +22,11 @@ import {
   typeText,
 } from "./list-state";
 import { Paging } from "./paging";
-import { PantryTable } from "./table";
+import { PantryItemTable } from "./table";
 import { useRemovals } from "./use-removals";
 import { type Subject, UsesDialog } from "./uses-dialog";
 
-const TITLE = "Pantry";
+const TITLE = "Pantry Item Admin";
 const SEARCH_DELAY_MS = 250;
 const FEWEST_TO_COMBINE = 2;
 /** Until the table's size is known, I fill the window and no more. */
@@ -39,17 +39,17 @@ type OpenDialog =
   | { kind: "combine"; ids: readonly string[] };
 
 /** One page of search results. */
-export type PantryPage = {
-  items: readonly ({ id: string } & FragmentType<PantryTableFragment>)[];
+export type PantryItemPage = {
+  items: readonly ({ id: string } & FragmentType<PantryItemTableFragment>)[];
   hasNextPage: boolean;
   endCursor: string | null;
 };
 
-type PantryAdminProps = {
+type PantryItemListProps = {
   list: ListState;
   onListChange: (change: (list: ListState) => ListState) => void;
   /** The results to show, perhaps of the search before this one. */
-  page?: PantryPage;
+  page?: PantryItemPage;
   /** Whether those are still the results of an earlier search or page. */
   isStale: boolean;
   /** How many rows a full page has, once known. */
@@ -76,8 +76,8 @@ function RowsLoading() {
   );
 }
 
-/** I stand in for the pantry until it can be shown. */
-export function PantryLoading() {
+/** I stand in for the pantry items until they can be shown. */
+export function PantryItemAdminLoading() {
   return (
     <div className={FILLS_WINDOW}>
       <SectionHeader title={TITLE} />
@@ -89,7 +89,7 @@ export function PantryLoading() {
 }
 
 /** I am where developers look after everyone's pantry items. */
-export function PantryAdmin({
+export function PantryItemList({
   list,
   onListChange,
   page,
@@ -100,7 +100,7 @@ export function PantryAdmin({
   hasError,
   onRetry,
   labelSuggestions,
-}: PantryAdminProps) {
+}: PantryItemListProps) {
   const [columns, setColumns] = useState(COLUMNS_AT_FIRST);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const { combineItems, deleteItem } = useRemovals();
@@ -158,7 +158,7 @@ export function PantryAdmin({
         )}
         <div ref={rowsRef} className="min-h-0 flex-1">
           {page ? (
-            <PantryTable
+            <PantryItemTable
               items={page.items}
               columns={columns}
               sort={list.sort}

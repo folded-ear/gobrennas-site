@@ -13,9 +13,9 @@ import {
 } from "@heroui/react";
 import clsx from "clsx";
 import {
-  type PantryTableFragment,
-  PantryTableFragmentDoc,
-} from "./__generated__/pantryTable.generated";
+  type PantryItemTableFragment,
+  PantryItemTableFragmentDoc,
+} from "./__generated__/pantryItemTable.generated";
 import { COLUMN_NAMES, type ColumnId } from "./column-menu";
 import { LabelsCell } from "./labels-cell";
 import { NameCell } from "./name-cell";
@@ -26,8 +26,8 @@ import type { Subject } from "./uses-dialog";
 const COLUMN = clsx(ROW_HEIGHT, "px-sm py-0");
 const CELL = clsx(ROW_HEIGHT, "truncate px-sm py-0");
 
-type PantryTableProps = {
-  items: readonly FragmentType<PantryTableFragment>[];
+type PantryItemTableProps = {
+  items: readonly FragmentType<PantryItemTableFragment>[];
   columns: readonly ColumnId[];
   sort?: SortDescriptor;
   onSortChange: (sort: SortDescriptor) => void;
@@ -44,7 +44,9 @@ type PantryTableProps = {
 };
 
 /** An item just removed is briefly still listed, but no longer cached. */
-function isCached(item: { id?: string } | null): item is PantryTableFragment {
+function isCached(
+  item: { id?: string } | null,
+): item is PantryItemTableFragment {
   return item?.id !== undefined;
 }
 
@@ -75,7 +77,7 @@ function SortableColumn({ id, children }: { id: string; children: string }) {
 }
 
 /** I list a page of pantry items, showing the columns asked for. */
-export function PantryTable({
+export function PantryItemTable({
   items: refs,
   columns,
   sort,
@@ -88,10 +90,10 @@ export function PantryTable({
   onDelete,
   labelSuggestions,
   emptyMessage,
-}: PantryTableProps) {
+}: PantryItemTableProps) {
   const { data } = useFragment({
-    fragment: PantryTableFragmentDoc,
-    fragmentName: "pantryTable",
+    fragment: PantryItemTableFragmentDoc,
+    fragmentName: "pantryItemTable",
     from: [...refs],
   });
   const cached: readonly ({ id?: string } | null)[] = data;

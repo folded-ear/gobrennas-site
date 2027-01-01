@@ -8,7 +8,7 @@ import {
 
 /** What may have shown the items, or what now stands in for them. */
 const STALE_FIELDS = ["pantry", "library", "planner"];
-const LISTING = "PantrySearch";
+const LISTING = "PantryItemSearch";
 
 function forget(cache: ApolloCache, ids: readonly string[]) {
   cache.batch({

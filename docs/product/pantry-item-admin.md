@@ -1,4 +1,4 @@
-# Pantry
+# Pantry Item Admin
 
 State: Agreed  
 Delivery: Built
@@ -6,8 +6,8 @@ Delivery: Built
 ## Purpose
 
 Pantry items are shared by everyone, and made as recipes are written, so they
-pick up duplicates, misspellings, and gaps. The Pantry page is where developers
-find and fix them.
+pick up duplicates, misspellings, and gaps. The Pantry Item Admin page is where
+developers find and fix them.
 
 ## Behavior
 

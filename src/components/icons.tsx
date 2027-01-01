@@ -123,7 +123,7 @@ export const NavForwardIcon = createIcon(ArrowRight);
 export const NeededIcon = createIcon(Circle);
 export const NoStoreOrderIcon = createIcon(MapPinOff);
 export const OfflineIcon = createIcon(CloudOff);
-export const PantryIcon = createIcon(ShelvingUnit);
+export const PantryItemAdminIcon = createIcon(ShelvingUnit);
 export const PhotosIcon = createIcon(Images);
 export const PlannerIcon = createIcon(Calendar);
 // Star, shared with CurrentDeviceIcon, for rating 1-5 on whatever

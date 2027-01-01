@@ -1,17 +1,17 @@
 "use client";
 
 import { SortDir } from "@/__generated__/graphql";
-import { PantryAdmin } from "@/features/pantry-admin";
+import { PantryItemList } from "@/features/pantry-item-admin";
 import {
   INITIAL_LIST_STATE,
   type ListState,
-} from "@/features/pantry-admin/list-state";
-import { usePageSize } from "@/features/pantry-admin/use-page-size";
+} from "@/features/pantry-item-admin/list-state";
+import { usePageSize } from "@/features/pantry-item-admin/use-page-size";
 import { isUnauthorized } from "@/lib/apollo/is-unauthorized";
 import {
-  PantryLabelsDocument,
-  PantrySearchDocument,
-} from "@/screens/__generated__/pantry.generated";
+  PantryItemLabelsDocument,
+  PantryItemSearchDocument,
+} from "@/screens/__generated__/pantry-item-admin.generated";
 import { skipToken, useQuery } from "@apollo/client/react";
 import { useState } from "react";
 
@@ -25,12 +25,12 @@ function toVariables({ query, sort, cursors }: ListState, first: number) {
   };
 }
 
-export function Pantry() {
+export function PantryItemAdmin() {
   const [list, setList] = useState(INITIAL_LIST_STATE);
   const [pageSize, rowsRef] = usePageSize();
-  const labels = useQuery(PantryLabelsDocument);
+  const labels = useQuery(PantryItemLabelsDocument);
   const { data, previousData, loading, error, refetch } = useQuery(
-    PantrySearchDocument,
+    PantryItemSearchDocument,
     pageSize === undefined
       ? skipToken
       : {
@@ -44,7 +44,7 @@ export function Pantry() {
   const results = (data ?? previousData)?.pantry.pantryItems;
 
   return (
-    <PantryAdmin
+    <PantryItemList
       list={list}
       onListChange={setList}
       page={

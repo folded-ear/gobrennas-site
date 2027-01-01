@@ -75,8 +75,8 @@ describe("SectionNav", () => {
     expect(current()).toEqual([]);
   });
 
-  it("offers the pantry too in dev mode, before the profile", () => {
-    pathname = "/pantry";
+  it("offers pantry item admin too in dev mode, before the profile", () => {
+    pathname = "/pantry-item-admin";
 
     renderInDevMode();
 
@@ -84,7 +84,7 @@ describe("SectionNav", () => {
       within(nav())
         .getAllByRole("link")
         .map((it) => it.textContent),
-    ).toEqual(["Library", "Planner", "Shopping", "Pantry", "Profile"]);
-    expect(current().map((it) => it.textContent)).toEqual(["Pantry"]);
+    ).toEqual(["Library", "Planner", "Shopping", "Pantry Admin", "Profile"]);
+    expect(current().map((it) => it.textContent)).toEqual(["Pantry Admin"]);
   });
 });

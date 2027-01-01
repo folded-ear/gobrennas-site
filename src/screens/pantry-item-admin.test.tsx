@@ -1,32 +1,32 @@
 import { SortDir } from "@/__generated__/graphql";
 import { ErrorFallback } from "@/components/error-fallback";
-import { SetPantryItemLabelsDocument } from "@/features/pantry-admin/__generated__/labelsCell.generated";
-import { RenamePantryItemDocument } from "@/features/pantry-admin/__generated__/nameCell.generated";
-import { PantryItemUsesDocument } from "@/features/pantry-admin/__generated__/pantryItemUses.generated";
-import type { PantryTableFragment } from "@/features/pantry-admin/__generated__/pantryTable.generated";
+import { SetPantryItemLabelsDocument } from "@/features/pantry-item-admin/__generated__/labelsCell.generated";
+import { RenamePantryItemDocument } from "@/features/pantry-item-admin/__generated__/nameCell.generated";
+import type { PantryItemTableFragment } from "@/features/pantry-item-admin/__generated__/pantryItemTable.generated";
+import { PantryItemUsesDocument } from "@/features/pantry-item-admin/__generated__/pantryItemUses.generated";
 import {
   CombinePantryItemsDocument,
   DeletePantryItemDocument,
-} from "@/features/pantry-admin/__generated__/removals.generated";
-import { SetPantryItemSynonymsDocument } from "@/features/pantry-admin/__generated__/synonymsCell.generated";
+} from "@/features/pantry-item-admin/__generated__/removals.generated";
+import { SetPantryItemSynonymsDocument } from "@/features/pantry-item-admin/__generated__/synonymsCell.generated";
 import { render, screen, userEvent, within } from "@/test";
 import type { DocumentNode } from "@apollo/client";
 import type { MockLink } from "@apollo/client/testing";
 import { ErrorBoundary } from "react-error-boundary";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  PantryLabelsDocument,
-  PantrySearchDocument,
-  type PantrySearchQueryVariables,
-} from "./__generated__/pantry.generated";
-import { Pantry } from "./pantry";
+  PantryItemLabelsDocument,
+  PantryItemSearchDocument,
+  type PantryItemSearchQueryVariables,
+} from "./__generated__/pantry-item-admin.generated";
+import { PantryItemAdmin } from "./pantry-item-admin";
 
 vi.mock("@/components/login", () => ({ Login: () => <p>Login screen</p> }));
 
 // With nothing laid out, a page has the fewest rows one can.
 const PAGE_SIZE = 5;
 
-type Item = Omit<PantryTableFragment, " $fragmentRefs"> & {
+type Item = Omit<PantryItemTableFragment, " $fragmentRefs"> & {
   __typename: "PantryItem";
   synonyms: string[] | null;
   labels: string[] | null;
@@ -58,7 +58,7 @@ const STAPLES = ["flour", "sugar", "butter", "eggs", "milk"].map((name, i) =>
 );
 
 let items: Item[];
-let searches: PantrySearchQueryVariables[];
+let searches: PantryItemSearchQueryVariables[];
 let searchFails: boolean;
 let signedOut: boolean;
 let labels: string[];
@@ -77,7 +77,7 @@ beforeEach(() => {
 });
 
 /** I answer a search with a page of whichever items match. */
-function answer(variables: PantrySearchQueryVariables) {
+function answer(variables: PantryItemSearchQueryVariables) {
   searches.push(variables);
   const { query, first, after } = variables;
   const isMatch = query.startsWith("duplicates:")
@@ -108,7 +108,7 @@ function answer(variables: PantrySearchQueryVariables) {
 }
 
 const searchMock: MockLink.MockedResponse = {
-  request: { query: PantrySearchDocument, variables: () => true },
+  request: { query: PantryItemSearchDocument, variables: () => true },
   maxUsageCount: Number.POSITIVE_INFINITY,
   result: (variables) =>
     signedOut
@@ -122,11 +122,11 @@ const searchMock: MockLink.MockedResponse = {
         }
       : searchFails
         ? { errors: [{ message: "ERROR: canceling statement" }] }
-        : answer(variables as PantrySearchQueryVariables),
+        : answer(variables as PantryItemSearchQueryVariables),
 };
 
 const labelsMock: MockLink.MockedResponse = {
-  request: { query: PantryLabelsDocument },
+  request: { query: PantryItemLabelsDocument },
   maxUsageCount: Number.POSITIVE_INFINITY,
   result: () => ({
     data: {
@@ -239,7 +239,7 @@ const usesMock: MockLink.MockedResponse = {
 const mocks = [searchMock, labelsMock, usesMock, ...changeMocks];
 
 async function show() {
-  render(<Pantry />, { mocks });
+  render(<PantryItemAdmin />, { mocks });
   const user = userEvent.setup();
   await screen.findByRole("grid", { name: "Pantry items" });
   return user;
@@ -264,7 +264,7 @@ const selectRow = (name: string) =>
 
 const FIRST_PAGE = ["salt", "kosher salt", "flour", "sugar", "butter"];
 
-describe("Pantry", () => {
+describe("PantryItemAdmin", () => {
   it("lists a page of items, with the usual columns", async () => {
     await show();
 
@@ -277,7 +277,7 @@ describe("Pantry", () => {
   });
 
   it("shows that it's loading until there are items", async () => {
-    render(<Pantry />, { mocks });
+    render(<PantryItemAdmin />, { mocks });
 
     expect(
       screen.getByRole("status", { name: "Loading pantry" }),
@@ -438,7 +438,7 @@ describe("Pantry", () => {
 
   it("offers another try when the first load fails", async () => {
     searchFails = true;
-    render(<Pantry />, { mocks });
+    render(<PantryItemAdmin />, { mocks });
     const user = userEvent.setup();
 
     const alert = await screen.findByRole("alert");
@@ -474,7 +474,7 @@ describe("Pantry", () => {
 
     render(
       <ErrorBoundary FallbackComponent={ErrorFallback}>
-        <Pantry />
+        <PantryItemAdmin />
       </ErrorBoundary>,
       { mocks },
     );

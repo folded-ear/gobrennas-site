@@ -1,4 +1,4 @@
-query PantrySearch(
+query PantryItemSearch(
   $query: String!
   $sortBy: String
   $sortDir: SortDir
@@ -18,7 +18,7 @@ query PantrySearch(
       edges {
         node {
           id
-          ...pantryTable
+          ...pantryItemTable
         }
       }
       pageInfo {
@@ -29,7 +29,7 @@ query PantrySearch(
   }
 }
 
-query PantryLabels {
+query PantryItemLabels {
   labels {
     all {
       id

@@ -1,6 +1,6 @@
 import {
   LibraryIcon,
-  PantryIcon,
+  PantryItemAdminIcon,
   PlannerIcon,
   ShoppingCartIcon,
 } from "@/components/icons";
@@ -47,12 +47,12 @@ export const SECTIONS: readonly Section[] = [
     matches: under("/shopping"),
   },
   {
-    id: "pantry",
-    label: "Pantry",
-    href: "/pantry",
-    icon: <PantryIcon />,
+    id: "pantry-item-admin",
+    label: "Pantry Admin",
+    href: "/pantry-item-admin",
+    icon: <PantryItemAdminIcon />,
     isDevOnly: true,
-    matches: under("/pantry"),
+    matches: under("/pantry-item-admin"),
   },
   {
     id: "profile",
