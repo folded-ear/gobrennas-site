@@ -1,4 +1,4 @@
-import { isReference, type NormalizedCacheObject } from "@apollo/client";
+import { evictIngredients } from "@/lib/apollo/evict-ingredients";
 import { useApolloClient, useMutation } from "@apollo/client/react";
 import { DeleteRecipeDocument } from "./__generated__/deleteRecipe.generated";
 
@@ -27,30 +27,16 @@ export function useDeleteRecipe(
       throw new Error("Delete returned no matching recipe.");
     client.cache.batch({
       update(cache) {
-        const deletedIds = new Set(
-          [
-            recipe,
-            ...recipe.sections.filter(
-              (section) => section.sectionOf?.id === recipe.id,
-            ),
-          ]
-            .map((item) => cache.identify(item))
-            .filter((id) => id !== undefined),
+        const ownedSections = recipe.sections.filter(
+          (section) => section.sectionOf?.id === recipe.id,
         );
         // Plan entries remain, but the API severs their recipe links and may
         // fill empty notes. Preserve local editing state while refreshing them.
-        const store = cache.extract() as NormalizedCacheObject;
-        for (const [id, item] of Object.entries(store)) {
-          if (
-            item?.__typename === "PlanItem" &&
-            isReference(item.ingredient) &&
-            deletedIds.has(item.ingredient.__ref)
-          ) {
-            cache.evict({ id, fieldName: "ingredient" });
-            cache.evict({ id, fieldName: "notes" });
-          }
-        }
-        for (const id of deletedIds) cache.evict({ id });
+        const planItemIds = evictIngredients(
+          cache,
+          [recipe, ...ownedSections].map((it) => it.id),
+        );
+        for (const id of planItemIds) cache.evict({ id, fieldName: "notes" });
         for (const fieldName of ["library", "labels", "planner"]) {
           cache.evict({ id: "ROOT_QUERY", fieldName });
         }

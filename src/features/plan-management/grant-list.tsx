@@ -1,5 +1,5 @@
 import { AccessLevel } from "@/__generated__/graphql";
-import { DeleteDialog } from "@/components/delete-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DeleteIcon } from "@/components/icons";
 import { UserAvatar } from "@/features/user-avatar";
 import { displayName } from "@/lib/people";
@@ -142,7 +142,7 @@ function GrantRow({
       >
         <DeleteIcon aria-hidden="true" />
       </Button>
-      <DeleteDialog
+      <ConfirmDialog
         heading="Change your access?"
         confirmLabel="Change my access"
         pendingLabel="Changing your access"
@@ -153,7 +153,7 @@ function GrantRow({
         onOpenChange={(open) => {
           if (!open) setConfirmLevel(null);
         }}
-        onDelete={async () => {
+        onConfirm={async () => {
           if (confirmLevel === null) return;
           await saveLevel(confirmLevel);
           onLeave();
@@ -163,8 +163,8 @@ function GrantRow({
           You’ll have {accessLevelLabel(confirmLevel ?? grant.level)} access,
           and won’t be able to manage who this plan is shared with.
         </p>
-      </DeleteDialog>
-      <DeleteDialog
+      </ConfirmDialog>
+      <ConfirmDialog
         heading={`Remove ${name}?`}
         confirmLabel="Remove"
         pendingLabel={`Removing ${name}`}
@@ -177,14 +177,14 @@ function GrantRow({
         }
         isOpen={removing}
         onOpenChange={setRemoving}
-        onDelete={remove}
+        onConfirm={remove}
       >
         <p>
           {self
             ? "You’ll lose access to this plan, and your assignments on it will be cleared."
             : `${name} will lose access to this plan, and their assignments on it will be cleared.`}
         </p>
-      </DeleteDialog>
+      </ConfirmDialog>
     </PersonRow>
   );
 }

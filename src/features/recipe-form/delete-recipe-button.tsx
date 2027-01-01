@@ -1,6 +1,6 @@
 "use client";
 
-import { DeleteDialog } from "@/components/delete-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
@@ -37,7 +37,7 @@ export function DeleteRecipeDialog({
   failureDescription = "Your edits are still here. Try again, or cancel to return to the recipe editor.",
 }: Props & { isOpen: boolean; onOpenChange: (open: boolean) => void }) {
   return (
-    <DeleteDialog
+    <ConfirmDialog
       heading={`Delete “${name}”?`}
       confirmLabel="Delete recipe"
       pendingLabel="Deleting recipe"
@@ -46,12 +46,12 @@ export function DeleteRecipeDialog({
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       isDisabled={isDisabled}
-      onDelete={onDelete}
+      onConfirm={onDelete}
     >
       <p>
         This permanently deletes the recipe. Existing meal-plan entries will
         remain.
       </p>
-    </DeleteDialog>
+    </ConfirmDialog>
   );
 }

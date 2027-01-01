@@ -1,0 +1,26 @@
+query PantryItemUses($id: ID!, $first: NonNegativeInt!) {
+  library {
+    recipes(ingredients: [$id], scope: EVERYONE, first: $first) {
+      edges {
+        cursor
+        node {
+          id
+          name
+          owner {
+            id
+            name
+            email
+            imageUrl
+          }
+          ingredients(ingredients: [$id]) {
+            raw
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+}

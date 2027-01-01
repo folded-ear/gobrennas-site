@@ -193,6 +193,12 @@ type LibraryMutation {
   history(recipeId: ID!): RecipeHistoryMutation
   """
 
+  Remove a recipe's photo, along with its focus, without deleting the
+  recipe. If the recipe has no photo, nothing is changed.
+  """
+  removeRecipePhoto(id: ID!): Recipe!
+  """
+
   I add the specified recipe to the specified plan, and return the new
   PlanItem corresponding to the recipe itself.
   """
@@ -200,20 +206,32 @@ type LibraryMutation {
   """
 
   Set the photo for a recipe in your library, without changing any other
-  info about the recipe. A photo may be set during create and/or update. A
-  photo can be replaced, but not removed.
+  info about the recipe. A photo may also be set during create and/or update.
+  Any existing photo is replaced, along with its focus. To change only the
+  focus, use `setRecipePhotoFocus`. To remove the photo, use
+  `removeRecipePhoto`.
   """
   setRecipePhoto(
-    """
-
-    Filename of a scratch upload. If null, nothing is changed, including
-    focus.
-    """
-    filename: String,
+    "Filename of a scratch upload."
+    filename: String!,
     """
 
     The photo's focal point, as `[left, top]`. Ignored unless exactly
     two elements are supplied.
+    """
+    focus: [Float!],
+    id: ID!
+  ): Recipe!
+  """
+
+  Set or clear the focus of a recipe's photo, without changing the photo
+  itself. It is an error to set the focus of a recipe without a photo.
+  """
+  setRecipePhotoFocus(
+    """
+
+    The photo's focal point, as `[left, top]`. Exactly two elements are
+    required. If null, the focus is cleared.
     """
     focus: [Float!],
     id: ID!
@@ -422,7 +440,7 @@ type PantryQuery {
     is unspecified and subject to change, excepting that it will remain
     consistent with results' "duplicateCount".
     """
-    query: String,
+    query: String! = "",
     """
 
     Field to sort the result by. If omitted, the sort will be stable, but
@@ -1114,12 +1132,16 @@ input IngredientInfo {
   ingredients: [IngredientRefInfo!]
   labels: [String!]
   name: String!
-  "Filename of a scratch upload to set as this recipe's photo."
+  """
+
+  Filename of a scratch upload to set as this recipe's photo. If null, any
+  existing photo is left alone. To remove it, use `removeRecipePhoto`.
+  """
   photo: String
   """
 
   The photo's focal point, as `[left, top]`. Ignored unless exactly two
-  elements are supplied.
+  elements are supplied, and the recipe has a photo.
   """
   photoFocus: [Float!]
   sections: [SectionInfo!]
@@ -1199,7 +1221,7 @@ input PantrySearch {
   is unspecified and subject to change, excepting that it will remain
   consistent with results' "duplicateCount".
   """
-  query: String
+  query: String! = ""
   """
 
   Field to sort the result by. If omitted, the sort will be stable, but

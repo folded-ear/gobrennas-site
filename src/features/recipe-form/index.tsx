@@ -1,8 +1,8 @@
 "use client";
 
 import { FormTextField } from "@/components/form-text-field";
+import { LabelEditor, type LabelSuggestions } from "@/components/label-editor";
 import { SectionHeader } from "@/components/section-header";
-import { LabelEditor, type LabelSuggestions } from "@/features/label-editor";
 import { PhotoEditor } from "@/features/recipe-photo-editor";
 import { usePhotoUpload } from "@/features/recipe-photo-editor/use-photo-upload";
 import type { RecipeDraftWrites } from "@/lib/recipe-draft-writes";
@@ -239,6 +239,7 @@ export function RecipeForm({
               name="labels"
               render={({ field }) => (
                 <LabelEditor
+                  label="Recipe labels"
                   value={field.value}
                   onChange={field.onChange}
                   onEdit={clearSaveFailure}

@@ -39,7 +39,7 @@ export function DeviceTable({ user, currentKey }: DeviceTableProps) {
   return (
     <Table>
       <Table.ScrollContainer>
-        <Table.Content aria-label="Devices" keyboardNavigationBehavior={"tab"}>
+        <Table.Content aria-label="Devices" keyboardNavigationBehavior="arrow">
           <Table.Header>
             <Table.Column>
               <span className="sr-only">{THIS_DEVICE}</span>

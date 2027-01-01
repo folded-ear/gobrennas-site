@@ -1,0 +1,11 @@
+fragment pantryItemTable on PantryItem {
+  id
+  name
+  storeOrder
+  duplicateCount
+  firstUse
+  useCount
+  ...nameCell
+  ...synonymsCell
+  ...labelsCell
+}

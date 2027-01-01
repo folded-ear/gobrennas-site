@@ -52,7 +52,7 @@ header's update button switches to it. Shopping opens offline only once it has b
 
 ```
 app/                    Next.js App Router routes (route groups only, no logic)
-  (private)/            Authenticated routes: pantry, planner, profile, recipes, shopping
+  (private)/            Authenticated routes: pantry item admin, planner, profile, recipes, shopping
   (public)/              Public routes: login, share, post-oauth2 callback
 src/
   screens/               Top-level page components rendered by routes (one per route area)

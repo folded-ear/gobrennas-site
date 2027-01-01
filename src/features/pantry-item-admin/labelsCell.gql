@@ -1,0 +1,14 @@
+fragment labelsCell on PantryItem {
+  id
+  name
+  labels
+}
+
+mutation setPantryItemLabels($id: ID!, $labels: [String!]!) {
+  pantry {
+    setLabels(id: $id, labels: $labels) {
+      id
+      labels
+    }
+  }
+}

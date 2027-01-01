@@ -1,4 +1,4 @@
-import { DeleteDialog } from "@/components/delete-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { canAdministerPlan } from "@/lib/plans";
 import { useMutation } from "@apollo/client/react";
 import { Button } from "@heroui/react";
@@ -31,7 +31,7 @@ export function DeletePlanButton({
       >
         Delete plan
       </Button>
-      <DeleteDialog
+      <ConfirmDialog
         heading={`Delete ${plan.name}?`}
         confirmLabel="Delete plan"
         pendingLabel="Deleting plan"
@@ -39,7 +39,7 @@ export function DeletePlanButton({
         failureDescription="Your plan is still here. Try again."
         isOpen={isOpen}
         onOpenChange={onOpenChange}
-        onDelete={async () => {
+        onConfirm={async () => {
           if (!canAdministerPlan(plan))
             throw new Error("Plan is not deletable");
           const result = await remove({
@@ -61,7 +61,7 @@ export function DeletePlanButton({
           This permanently deletes the plan and all its planned recipes, items,
           and buckets. Saved library recipes are not deleted.
         </p>
-      </DeleteDialog>
+      </ConfirmDialog>
     </div>
   );
 }

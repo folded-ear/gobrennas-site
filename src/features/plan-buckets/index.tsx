@@ -1,6 +1,6 @@
 "use client";
 
-import { DeleteDialog } from "@/components/delete-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FormTextField } from "@/components/form-text-field";
 import { ClearIcon, MoreIcon } from "@/components/icons";
 import { PlanPicker } from "@/features/plan-picker";
@@ -134,7 +134,7 @@ export function BucketDialog({
 
   if (action.kind === "remove")
     return (
-      <DeleteDialog
+      <ConfirmDialog
         heading={`Remove ${action.bucket.name}?`}
         confirmLabel="Remove Bucket"
         pendingLabel="Removing bucket"
@@ -145,7 +145,7 @@ export function BucketDialog({
           if (!open) onClose();
         }}
         isDisabled={!plan}
-        onDelete={async () => {
+        onConfirm={async () => {
           const result = await remove({
             variables: { planId: action.planId, bucketId: action.bucket.id },
             refetchQueries: ["Planner"],
@@ -159,7 +159,7 @@ export function BucketDialog({
           Recipes and items will stay in your plan. They will return to their
           parent’s group, or Unplanned when there is no parent group.
         </p>
-      </DeleteDialog>
+      </ConfirmDialog>
     );
 
   function submit(event: React.FormEvent<HTMLFormElement>) {

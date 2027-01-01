@@ -1,0 +1,39 @@
+query PantryItemSearch(
+  $query: String!
+  $sortBy: String
+  $sortDir: SortDir
+  $first: NonNegativeInt!
+  $after: Cursor
+) {
+  pantry {
+    pantryItems(
+      search: {
+        query: $query
+        sortBy: $sortBy
+        sortDir: $sortDir
+        first: $first
+        after: $after
+      }
+    ) {
+      edges {
+        node {
+          id
+          ...pantryItemTable
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+}
+
+query PantryItemLabels {
+  labels {
+    all {
+      id
+      name
+    }
+  }
+}

@@ -8,8 +8,8 @@ persistent application data and business operations.
 
 Routes use the Next.js App Router under `app/`:
 
-- `app/(private)/` contains authenticated routes for recipes, the planner, the
-  pantry, shopping, and the user profile.
+- `app/(private)/` contains authenticated routes for recipes, the planner,
+  shopping, pantry item admin, and the user profile.
 - `app/(public)/` contains login, OAuth callback, and other public routes.
 - Route groups choose a layout but do not appear in the URL.
 

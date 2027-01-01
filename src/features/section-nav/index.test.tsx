@@ -1,4 +1,6 @@
-import { render, screen, within } from "@/test";
+import { PreferenceValueFragmentDoc } from "@/hooks/use-preference/__generated__/preferenceValue.generated";
+import { PREF_DEV_MODE } from "@/lib/preferences";
+import { buildInMemoryCache, render, screen, within } from "@/test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SectionNav } from "./index";
 
@@ -14,6 +16,16 @@ beforeEach(() => {
 
 function nav() {
   return screen.getByRole("navigation", { name: "Sections" });
+}
+
+function renderInDevMode() {
+  const cache = buildInMemoryCache();
+  cache.writeFragment({
+    id: cache.identify({ __typename: "UserPreference", name: PREF_DEV_MODE }),
+    fragment: PreferenceValueFragmentDoc,
+    data: { __typename: "UserPreference", value: "true" },
+  });
+  render(<SectionNav />, { cache });
 }
 
 function current() {
@@ -56,10 +68,23 @@ describe("SectionNav", () => {
   });
 
   it("marks no section off every section's paths", () => {
-    pathname = "/pantry";
+    pathname = "/elsewhere";
 
     render(<SectionNav />);
 
     expect(current()).toEqual([]);
+  });
+
+  it("offers pantry item admin too in dev mode, before the profile", () => {
+    pathname = "/pantry-item-admin";
+
+    renderInDevMode();
+
+    expect(
+      within(nav())
+        .getAllByRole("link")
+        .map((it) => it.textContent),
+    ).toEqual(["Library", "Planner", "Shopping", "Pantry Admin", "Profile"]);
+    expect(current().map((it) => it.textContent)).toEqual(["Pantry Admin"]);
   });
 });

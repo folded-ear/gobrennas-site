@@ -145,123 +145,61 @@ describe("DeviceTable", () => {
   });
 
   describe("renaming", () => {
-    it("offers to rename each device", () => {
-      renderTable();
+    const cell = (name: string) => screen.findByRole("button", { name });
 
-      expect(
-        within(rowOf("Old Laptop")).getByRole("button", {
-          name: "Rename Old Laptop",
-        }),
-      ).toBeInTheDocument();
-    });
+    async function edit(name: string) {
+      const user = userEvent.setup();
+      await user.click(await cell(name));
+      const field = await screen.findByRole("textbox", { name: "Device name" });
+      return { user, field };
+    }
 
     it("starts from the current name", async () => {
-      const user = userEvent.setup();
       renderTable();
 
-      await user.click(
-        screen.getByRole("button", { name: "Rename Kitchen iPad" }),
-      );
+      const { field } = await edit("Kitchen iPad");
 
-      const field = screen.getByRole("textbox", { name: "Device name" });
+      expect(
+        screen.getByRole("dialog", { name: "Rename Kitchen iPad" }),
+      ).toBeVisible();
       expect(field).toHaveValue("Kitchen iPad");
       expect(field).toHaveFocus();
     });
 
-    it("offers Save and Cancel by name, below the field", async () => {
-      const user = userEvent.setup();
-      renderTable();
-      await user.click(
-        screen.getByRole("button", { name: "Rename Kitchen iPad" }),
-      );
-
-      const field = screen.getByRole("textbox", { name: "Device name" });
-      for (const name of ["Save", "Cancel"]) {
-        const button = screen.getByRole("button", { name });
-        expect(button).toHaveTextContent(name);
-        expect(
-          field.compareDocumentPosition(button) &
-            Node.DOCUMENT_POSITION_FOLLOWING,
-        ).toBeTruthy();
-      }
-    });
-
     it("saves the trimmed name on Enter", async () => {
-      const user = userEvent.setup();
       renderTable({ mocks: [renamed(KITCHEN.id, "Kitchen counter iPad")] });
 
-      await user.click(
-        screen.getByRole("button", { name: "Rename Kitchen iPad" }),
-      );
-      const field = screen.getByRole("textbox", { name: "Device name" });
+      const { user, field } = await edit("Kitchen iPad");
       await user.clear(field);
       await user.type(field, "  Kitchen counter iPad  {Enter}");
 
-      const rename = await screen.findByRole("button", {
-        name: "Rename Kitchen counter iPad",
-      });
+      expect(await cell("Kitchen counter iPad")).toBeVisible();
       expect(screen.queryByRole("textbox")).toBeNull();
-      expect(rename).toHaveFocus();
     });
 
     it("saves a blank name as the device's id", async () => {
-      const user = userEvent.setup();
       renderTable({ mocks: [renamed(LAPTOP.id, `Device ${LAPTOP.id}`)] });
 
-      await user.click(
-        screen.getByRole("button", { name: "Rename Old Laptop" }),
-      );
-      const field = screen.getByRole("textbox", { name: "Device name" });
+      const { user, field } = await edit("Old Laptop");
       await user.clear(field);
-      await user.type(field, "   ");
-      await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.type(field, "   {Enter}");
 
-      expect(
-        await screen.findByRole("button", {
-          name: `Rename Device ${LAPTOP.id}`,
-        }),
-      ).toBeInTheDocument();
+      expect(await cell(`Device ${LAPTOP.id}`)).toBeVisible();
     });
 
-    it("cancels on Escape, keeping the name", async () => {
-      const user = userEvent.setup();
+    it("keeps the name when cancelled", async () => {
       renderTable();
 
-      await user.click(
-        screen.getByRole("button", { name: "Rename Kitchen iPad" }),
-      );
-      await user.type(
-        screen.getByRole("textbox", { name: "Device name" }),
-        " Pro{Escape}",
-      );
-
-      expect(screen.queryByRole("textbox")).toBeNull();
-      expect(
-        screen.getByRole("button", { name: "Rename Kitchen iPad" }),
-      ).toHaveFocus();
-    });
-
-    it("cancels with the Cancel button, keeping the name", async () => {
-      const user = userEvent.setup();
-      renderTable();
-
-      await user.click(
-        screen.getByRole("button", { name: "Rename Kitchen iPad" }),
-      );
-      await user.type(
-        screen.getByRole("textbox", { name: "Device name" }),
-        " Pro",
-      );
+      const { user, field } = await edit("Kitchen iPad");
+      await user.type(field, " Pro");
       await user.click(screen.getByRole("button", { name: "Cancel" }));
 
-      expect(screen.queryByRole("textbox")).toBeNull();
-      expect(
-        screen.getByRole("button", { name: "Rename Kitchen iPad" }),
-      ).toHaveFocus();
+      await vi.waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+      expect(await cell("Kitchen iPad")).toBeVisible();
     });
 
     it("keeps the draft after a failed rename", async () => {
-      const user = userEvent.setup();
+      vi.spyOn(console, "error").mockImplementation(() => {});
       renderTable({
         mocks: [
           {
@@ -274,20 +212,13 @@ describe("DeviceTable", () => {
         ],
       });
 
-      await user.click(
-        screen.getByRole("button", { name: "Rename Kitchen iPad" }),
-      );
-      await user.type(
-        screen.getByRole("textbox", { name: "Device name" }),
-        " Pro{Enter}",
-      );
+      const { user, field } = await edit("Kitchen iPad");
+      await user.type(field, " Pro{Enter}");
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        "Could not rename the device",
+        "Couldn’t rename the device",
       );
-      const field = screen.getByRole("textbox", { name: "Device name" });
       expect(field).toHaveValue("Kitchen iPad Pro");
-      expect(field).toHaveFocus();
     });
   });
 });

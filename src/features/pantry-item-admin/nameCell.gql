@@ -1,0 +1,15 @@
+fragment nameCell on PantryItem {
+  id
+  name
+}
+
+# Renaming keeps the old name as a synonym.
+mutation renamePantryItem($id: ID!, $name: String!) {
+  pantry {
+    renameItem(id: $id, name: $name) {
+      id
+      name
+      synonyms
+    }
+  }
+}

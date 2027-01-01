@@ -1,0 +1,14 @@
+fragment synonymsCell on PantryItem {
+  id
+  name
+  synonyms
+}
+
+mutation setPantryItemSynonyms($id: ID!, $synonyms: [String!]!) {
+  pantry {
+    setSynonyms(id: $id, synonyms: $synonyms) {
+      id
+      synonyms
+    }
+  }
+}

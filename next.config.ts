@@ -121,11 +121,6 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       {
-        source: "/pantry-item-admin",
-        destination: "/pantry",
-        permanent: false,
-      },
-      {
         source: "/foodinger",
         destination: "/",
         permanent: false,

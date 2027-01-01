@@ -1,0 +1,18 @@
+mutation combinePantryItems($ids: [ID!]!) {
+  pantry {
+    combineItems(ids: $ids) {
+      id
+      name
+      synonyms
+      labels
+    }
+  }
+}
+
+mutation deletePantryItem($id: ID!) {
+  pantry {
+    deleteItem(id: $id) {
+      id
+    }
+  }
+}

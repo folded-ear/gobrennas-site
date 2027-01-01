@@ -3,29 +3,29 @@
 import { Alert, AlertDialog, Button, Spinner } from "@heroui/react";
 import { type ReactNode, useRef, useState } from "react";
 
-type DeleteDialogProps = {
+type ConfirmDialogProps = {
   heading: string;
-  /** What deleting does, said before it's done. */
+  /** What confirming does, said before it's done. */
   children: ReactNode;
   /** What my confirming button says. */
   confirmLabel: string;
-  /** Names the deletion under way for assistive technology. */
+  /** Names the action under way for assistive technology. */
   pendingLabel: string;
-  /** What my confirming button says while the deletion is under way. */
+  /** What my confirming button says while the action is under way. */
   pendingText?: string;
   failureTitle: string;
   failureDescription: string;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   isDisabled?: boolean;
-  onDelete: () => Promise<void>;
+  onConfirm: () => Promise<void>;
 };
 
 /**
- * I ask before something is deleted. I close once it's gone, and stay
- * open to say so and offer another try when deleting fails.
+ * I ask before something that can't be undone. I close once it's done, and
+ * stay open to say so and offer another try when it fails.
  */
-export function DeleteDialog({
+export function ConfirmDialog({
   heading,
   children,
   confirmLabel,
@@ -36,24 +36,24 @@ export function DeleteDialog({
   isOpen,
   onOpenChange,
   isDisabled = false,
-  onDelete,
-}: DeleteDialogProps) {
+  onConfirm,
+}: ConfirmDialogProps) {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
-  const deleting = useRef(false);
+  const confirming = useRef(false);
 
   async function confirm() {
-    if (deleting.current || isDisabled) return;
-    deleting.current = true;
+    if (confirming.current || isDisabled) return;
+    confirming.current = true;
     setPending(true);
     setFailed(false);
     try {
-      await onDelete();
+      await onConfirm();
       onOpenChange(false);
     } catch {
       setFailed(true);
     } finally {
-      deleting.current = false;
+      confirming.current = false;
       setPending(false);
     }
   }
@@ -63,7 +63,7 @@ export function DeleteDialog({
       isOpen={isOpen}
       isKeyboardDismissDisabled={pending}
       onOpenChange={(next) => {
-        if (deleting.current) return;
+        if (confirming.current) return;
         onOpenChange(next);
         setFailed(false);
       }}
