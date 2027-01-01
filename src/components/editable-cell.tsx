@@ -116,6 +116,7 @@ export function EditableCell<T>({
     <div
       className="contents"
       onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing) return;
         if (!isOpen || event.key !== ESCAPE) return;
         event.stopPropagation();
         if (!saving.current) close();

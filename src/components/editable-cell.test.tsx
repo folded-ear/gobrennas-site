@@ -199,6 +199,27 @@ describe("EditableCell", () => {
     expect(await field("Name")).toHaveValue("salt");
   });
 
+  it("leaves Escape to an input method that's composing", async () => {
+    const { user } = setup();
+    await user.click(cell("salt"));
+    const name = await field("Name");
+    await user.keyboard("zzz");
+
+    // userEvent has no composition API; dispatch the native IME key event.
+    act(() => {
+      name.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          isComposing: true,
+          bubbles: true,
+        }),
+      );
+    });
+
+    expect(screen.getByRole("dialog")).toBeVisible();
+    expect(name).toHaveValue("saltzzz");
+  });
+
   it("discards with Cancel, which Tab skips", async () => {
     const { user, save } = setup();
     await user.click(cell("salt"));
