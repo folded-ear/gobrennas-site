@@ -1,0 +1,214 @@
+import { FindDuplicatesIcon } from "@/components/icons";
+import { formatRecentDay } from "@/lib/dates";
+import type { FragmentType } from "@apollo/client";
+import { useFragment } from "@apollo/client/react";
+import {
+  Button,
+  Checkbox,
+  type Selection,
+  type SortDescriptor,
+  Table,
+} from "@heroui/react";
+import clsx from "clsx";
+import {
+  type PantryTableFragment,
+  PantryTableFragmentDoc,
+} from "./__generated__/pantryTable.generated";
+import { COLUMN_NAMES, type ColumnId } from "./column-menu";
+import { ROW_HEIGHT } from "./use-page-size";
+
+const COLUMN = clsx(ROW_HEIGHT, "px-sm py-0");
+const CELL = clsx(ROW_HEIGHT, "truncate px-sm py-0");
+
+type PantryTableProps = {
+  items: readonly FragmentType<PantryTableFragment>[];
+  columns: readonly ColumnId[];
+  sort?: SortDescriptor;
+  onSortChange: (sort: SortDescriptor) => void;
+  selectedIds: readonly string[];
+  onSelectionChange: (selection: Selection) => void;
+  /** The item whose duplicates are shown, if any. */
+  duplicatesOf?: string;
+  onFindDuplicates: (id: string) => void;
+  /** What I say when there's nothing to list. */
+  emptyMessage: string;
+};
+
+/** An item just removed is briefly still listed, but no longer cached. */
+function isCached(
+  item: Partial<PantryTableFragment> | null,
+): item is PantryTableFragment {
+  return item?.id !== undefined;
+}
+
+/** I select one row, or all of them when I'm in the heading. */
+function SelectionBox() {
+  return (
+    <Checkbox slot="selection">
+      <Checkbox.Content>
+        <Checkbox.Control>
+          <Checkbox.Indicator />
+        </Checkbox.Control>
+      </Checkbox.Content>
+    </Checkbox>
+  );
+}
+
+/** I head a column which sorts. */
+function SortableColumn({ id, children }: { id: string; children: string }) {
+  return (
+    <Table.Column id={id} allowsSorting className={COLUMN}>
+      {({ sortDirection }) => (
+        <Table.SortableColumnHeader sortDirection={sortDirection}>
+          {children}
+        </Table.SortableColumnHeader>
+      )}
+    </Table.Column>
+  );
+}
+
+/** I list a page of pantry items, showing the columns asked for. */
+export function PantryTable({
+  items: refs,
+  columns,
+  sort,
+  onSortChange,
+  selectedIds,
+  onSelectionChange,
+  duplicatesOf,
+  onFindDuplicates,
+  emptyMessage,
+}: PantryTableProps) {
+  const { data } = useFragment({
+    fragment: PantryTableFragmentDoc,
+    from: [...refs],
+  });
+  const cached: readonly (Partial<PantryTableFragment> | null)[] = data;
+  const items = cached.filter(isCached);
+  const shows = (id: ColumnId) => columns.includes(id);
+
+  return (
+    <Table>
+      <Table.ScrollContainer>
+        <Table.Content
+          aria-label="Pantry items"
+          className="min-w-2xl table-fixed"
+          keyboardNavigationBehavior="arrow"
+          selectionMode="multiple"
+          selectedKeys={selectedIds}
+          onSelectionChange={onSelectionChange}
+          sortDescriptor={sort}
+          onSortChange={onSortChange}
+        >
+          <Table.Header>
+            <Table.Column className={clsx(COLUMN, "w-10")}>
+              <SelectionBox />
+            </Table.Column>
+            {shows("id") && (
+              <SortableColumn id="id">{COLUMN_NAMES.id}</SortableColumn>
+            )}
+            <Table.Column
+              id="name"
+              isRowHeader
+              allowsSorting
+              className={COLUMN}
+            >
+              {({ sortDirection }) => (
+                <Table.SortableColumnHeader sortDirection={sortDirection}>
+                  Name
+                </Table.SortableColumnHeader>
+              )}
+            </Table.Column>
+            {shows("synonyms") && (
+              <Table.Column id="synonyms" className={clsx(COLUMN, "w-1/3")}>
+                {COLUMN_NAMES.synonyms}
+              </Table.Column>
+            )}
+            {shows("labels") && (
+              <Table.Column id="labels" className={COLUMN}>
+                {COLUMN_NAMES.labels}
+              </Table.Column>
+            )}
+            {shows("storeOrder") && (
+              <SortableColumn id="storeOrder">
+                {COLUMN_NAMES.storeOrder}
+              </SortableColumn>
+            )}
+            {shows("duplicateCount") && (
+              <SortableColumn id="duplicateCount">
+                {COLUMN_NAMES.duplicateCount}
+              </SortableColumn>
+            )}
+            {shows("firstUse") && (
+              <SortableColumn id="firstUse">
+                {COLUMN_NAMES.firstUse}
+              </SortableColumn>
+            )}
+            {shows("useCount") && (
+              <SortableColumn id="useCount">
+                {COLUMN_NAMES.useCount}
+              </SortableColumn>
+            )}
+          </Table.Header>
+          <Table.Body
+            renderEmptyState={() => (
+              <p className="p-md text-center text-muted">{emptyMessage}</p>
+            )}
+          >
+            {items.map((item) => (
+              <Table.Row
+                key={item.id}
+                id={item.id}
+                textValue={item.name}
+                className={clsx(item.id === duplicatesOf && "font-bold italic")}
+              >
+                <Table.Cell className={CELL}>
+                  <SelectionBox />
+                </Table.Cell>
+                {shows("id") && (
+                  <Table.Cell className={CELL}>{item.id}</Table.Cell>
+                )}
+                <Table.Cell className={CELL}>{item.name}</Table.Cell>
+                {shows("synonyms") && (
+                  <Table.Cell className={CELL}>
+                    {item.synonyms?.join(", ")}
+                  </Table.Cell>
+                )}
+                {shows("labels") && (
+                  <Table.Cell className={CELL}>
+                    {item.labels?.join(", ")}
+                  </Table.Cell>
+                )}
+                {shows("storeOrder") && (
+                  <Table.Cell className={CELL}>{item.storeOrder}</Table.Cell>
+                )}
+                {shows("duplicateCount") && (
+                  <Table.Cell className={CELL}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Find duplicates of ${item.name} (${item.duplicateCount})`}
+                      isDisabled={item.duplicateCount === 0}
+                      onPress={() => onFindDuplicates(item.id)}
+                    >
+                      <FindDuplicatesIcon size="small" aria-hidden />
+                      {item.duplicateCount}
+                    </Button>
+                  </Table.Cell>
+                )}
+                {shows("firstUse") && (
+                  <Table.Cell className={CELL}>
+                    {formatRecentDay(item.firstUse)}
+                  </Table.Cell>
+                )}
+                {shows("useCount") && (
+                  <Table.Cell className={CELL}>{item.useCount}</Table.Cell>
+                )}
+              </Table.Row>
+            ))}
+          </Table.Body>
+        </Table.Content>
+      </Table.ScrollContainer>
+    </Table>
+  );
+}

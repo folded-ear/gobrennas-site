@@ -15,6 +15,7 @@ import {
   CircleCheckBig,
   CloudOff,
   CloudUpload,
+  Columns3,
   Copy,
   Ellipsis,
   EyeIcon,
@@ -30,6 +31,7 @@ import {
   Plus,
   RotateCcw,
   RotateCw,
+  ScanSearch,
   Settings,
   Share2,
   ShelvingUnit,
@@ -91,6 +93,7 @@ export const ClearIcon = createIcon(X);
 // X, shared with CancelIcon and ClearIcon: the stock "back out" mark.
 export const CloseIcon = createIcon(X);
 export const CloudUploadIcon = createIcon(CloudUpload);
+export const ColumnsIcon = createIcon(Columns3);
 export const CookIcon = createIcon(ChefHat);
 export const CookedItIcon = createIcon(Ladle);
 export const CopyIcon = createIcon(Copy);
@@ -104,6 +107,7 @@ export const EditIcon = createIcon(Pencil);
 export const ExpandDownIcon = createIcon(ChevronDown);
 export const ExpandUpIcon = createIcon(ChevronUp);
 export const FavoriteIcon = createIcon(Bookmark);
+export const FindDuplicatesIcon = createIcon(ScanSearch);
 export const LibraryIcon = createIcon(BookOpen);
 export const LightModeIcon = createIcon(Sun);
 export const LogoutIcon = createIcon(LogOut);
