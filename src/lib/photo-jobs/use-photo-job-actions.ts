@@ -48,21 +48,18 @@ export function useReadPhotoAgain(): {
  */
 export function useDeletePhotoJob(): (id: string) => Promise<void> {
   const [remove] = useMutation(DeletePhotoJobDocument);
-  return useCallback(
-    async (id) => {
-      await remove({
-        variables: { id },
-        update(cache, { data }) {
-          if (data?.textract.deleteJob.id !== id) {
-            throw new Error("No matching deletion was returned.");
-          }
-          cache.evict({
-            id: cache.identify({ __typename: JOB_TYPENAME, id }),
-          });
-          cache.gc();
-        },
-      });
-    },
-    [remove],
-  );
+  return async (id) => {
+    await remove({
+      variables: { id },
+      update(cache, { data }) {
+        if (data?.textract.deleteJob.id !== id) {
+          throw new Error("No matching deletion was returned.");
+        }
+        cache.evict({
+          id: cache.identify({ __typename: JOB_TYPENAME, id }),
+        });
+        cache.gc();
+      },
+    });
+  };
 }

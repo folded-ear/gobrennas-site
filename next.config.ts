@@ -37,7 +37,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   env: { NEXT_PUBLIC_BUILD_ID: buildId },
   poweredByHeader: false,
+  reactCompiler: true,
   experimental: {
+    turbopackRustReactCompiler: true,
     // Docker builds start empty, so nothing would ever read this cache.
     turbopackFileSystemCacheForBuild: !dockerBuild,
   },

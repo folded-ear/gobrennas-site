@@ -6,7 +6,6 @@ import type {
 } from "@/features/page-engine/state";
 import { ApolloCache } from "@apollo/client";
 import { useApolloClient } from "@apollo/client/react";
-import { useCallback } from "react";
 import { PositionDocument } from "./__generated__/position.generated";
 import { StampedItemFragmentDoc } from "./__generated__/stampedItem.generated";
 
@@ -40,8 +39,5 @@ export function positionStamp(
 /** I give a stamper that stamps ingredient acquisitions with a fresh position. */
 export function usePositionStamper(): Stamper {
   const client = useApolloClient();
-  return useCallback(
-    (change, now) => positionStamp(client.cache, change, now),
-    [client],
-  );
+  return (change, now) => positionStamp(client.cache, change, now);
 }

@@ -10,7 +10,6 @@ import {
   PropsWithChildren,
   useContext,
   useEffect,
-  useMemo,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -174,29 +173,27 @@ export function PageEngine({
 export function usePageEngine(): PageEngineApi {
   const runner = useContext(PageEngineContext);
   const stamper = useContext(StamperContext);
-  return useMemo(() => {
-    const post: Runner["post"] = (event) => runner?.post(event);
-    const stamp = <C extends Change>(changes: readonly C[]) =>
-      stamper === null ? changes : stampChanges(changes, stamper, Date.now());
-    return {
-      set: (changes) => post({ type: "changes", changes: stamp(changes) }),
-      hold: (change) =>
-        post({ type: "change", change: stamp([change])[0], hold: true }),
-      cancel: (id) => post({ type: "cancel", id }),
-      flush: () => post({ type: "flush" }),
-      rename: (change) => post({ type: "change", change }),
-      move: (change) => post({ type: "change", change }),
-      orderForStore: (change) => post({ type: "change", change }),
-      assignBucket: (change) => post({ type: "change", change }),
-      create: (change) => runner?.create(change) ?? Promise.resolve(null),
-      resolve: (id) => runner?.resolve(id) ?? id,
-      unsent: () => runner?.unsent() ?? Promise.resolve(0),
-      install: () => post({ type: "install" }),
-      update: () => post({ type: "update" }),
-      forgetDevice: () => runner?.forget() ?? Promise.resolve(),
-      jobsChanged: () => post({ type: "jobsChanged" }),
-    };
-  }, [runner, stamper]);
+  const post: Runner["post"] = (event) => runner?.post(event);
+  const stamp = <C extends Change>(changes: readonly C[]) =>
+    stamper === null ? changes : stampChanges(changes, stamper, Date.now());
+  return {
+    set: (changes) => post({ type: "changes", changes: stamp(changes) }),
+    hold: (change) =>
+      post({ type: "change", change: stamp([change])[0], hold: true }),
+    cancel: (id) => post({ type: "cancel", id }),
+    flush: () => post({ type: "flush" }),
+    rename: (change) => post({ type: "change", change }),
+    move: (change) => post({ type: "change", change }),
+    orderForStore: (change) => post({ type: "change", change }),
+    assignBucket: (change) => post({ type: "change", change }),
+    create: (change) => runner?.create(change) ?? Promise.resolve(null),
+    resolve: (id) => runner?.resolve(id) ?? id,
+    unsent: () => runner?.unsent() ?? Promise.resolve(0),
+    install: () => post({ type: "install" }),
+    update: () => post({ type: "update" }),
+    forgetDevice: () => runner?.forget() ?? Promise.resolve(),
+    jobsChanged: () => post({ type: "jobsChanged" }),
+  };
 }
 
 type StamperProviderProps = PropsWithChildren<{

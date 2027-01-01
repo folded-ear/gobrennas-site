@@ -1,4 +1,4 @@
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 export type HistoryState<T> = {
   readonly value: T | undefined;
@@ -71,13 +71,7 @@ export function useHistoryState<T>(key: string): HistoryState<T> {
     store.getSnapshot,
     nothingOnTheServer,
   ) as T | undefined;
-  const push = useCallback(
-    (next: T) => store.write("pushState", next),
-    [store],
-  );
-  const replace = useCallback(
-    (next: T) => store.write("replaceState", next),
-    [store],
-  );
+  const push = (next: T) => store.write("pushState", next);
+  const replace = (next: T) => store.write("replaceState", next);
   return { value, push, replace };
 }

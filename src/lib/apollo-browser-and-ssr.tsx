@@ -13,7 +13,7 @@ import {
 } from "@apollo/client-integration-nextjs";
 import { LocalState } from "@apollo/client/local-state";
 import { useCookies } from "next-client-cookies";
-import React, { useCallback } from "react";
+import React from "react";
 
 setLogVerbosity("debug");
 
@@ -30,7 +30,7 @@ export function ApolloWrapper({
 }: ApolloWrapperProps) {
   const kookies = useCookies();
 
-  const handleMakeClient = useCallback(() => {
+  function handleMakeClient() {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
@@ -61,7 +61,7 @@ export function ApolloWrapper({
         enabled: true,
       },
     });
-  }, [graphqlUri, kookies, profileQuery]);
+  }
 
   return (
     <ApolloNextAppProvider makeClient={handleMakeClient}>
