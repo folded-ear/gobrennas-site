@@ -33,11 +33,15 @@ export const recipeDraftSchema = z.object({
   ),
   directions: z.string(),
   labels: z.array(z.string()).transform(normalizeLabels),
+  // Absent means the photo is unchanged.
   photo: z
-    .object({
-      filename: z.string().min(1).optional(),
-      focus: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
-    })
+    .union([
+      z.literal("removed"),
+      z.object({
+        filename: z.string().min(1).optional(),
+        focus: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]),
+      }),
+    ])
     .optional(),
   ingredients: z.array(ingredientDraftSchema),
   sections: z.array(sectionDraftSchema),
@@ -71,7 +75,8 @@ export function toIngredientInfo(draft: RecipeDraft): IngredientInfo {
     calories: values.caloriesPerServing,
     directions: values.directions,
     labels: values.labels,
-    ...(values.photo
+    // Removal isn't part of the info; it has to be asked for beside it.
+    ...(values.photo && values.photo !== "removed"
       ? { photo: values.photo.filename, photoFocus: values.photo.focus }
       : {}),
     ingredients: values.ingredients

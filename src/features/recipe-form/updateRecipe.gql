@@ -1,7 +1,20 @@
-mutation updateRecipe($id: ID!, $info: IngredientInfo!) {
+mutation updateRecipe(
+  $id: ID!
+  $info: IngredientInfo!
+  $removePhoto: Boolean = false
+) {
   library {
     updateRecipe(id: $id, info: $info) {
       id
+    }
+  }
+  # Fields of one request share a transaction, so both happen or neither does.
+  photoRemoval: library @include(if: $removePhoto) {
+    removeRecipePhoto(id: $id) {
+      id
+      photo {
+        url
+      }
     }
   }
 }

@@ -6,6 +6,12 @@ import { Button, Label, ProgressBar } from "@heroui/react";
 import { type PointerEvent, useId } from "react";
 import type { usePhotoUpload } from "./use-photo-upload";
 
+const DISCARD_LABELS = {
+  photo: "Discard photo",
+  replacement: "Discard replacement",
+  removal: "Restore photo",
+};
+
 type PhotoEditorProps = {
   photo: ReturnType<typeof usePhotoUpload>;
   isDisabled: boolean;
@@ -14,7 +20,7 @@ type PhotoEditorProps = {
 
 export function PhotoEditor({ photo, isDisabled, onEdit }: PhotoEditorProps) {
   const helpId = useId();
-  const { state, previewUrl, focus } = photo;
+  const { state, previewUrl, focus, discardable } = photo;
   function select(file: File | undefined) {
     if (isDisabled || !file) return;
     onEdit();
@@ -43,8 +49,7 @@ export function PhotoEditor({ photo, isDisabled, onEdit }: PhotoEditorProps) {
         isDisabled={isDisabled}
         onChoose={([file]) => select(file)}
         actions={
-          (state.status !== "empty" && state.status !== "saved") ||
-          photo.isPreparing ? (
+          discardable ? (
             <Button
               type="button"
               variant="ghost"
@@ -52,10 +57,10 @@ export function PhotoEditor({ photo, isDisabled, onEdit }: PhotoEditorProps) {
               isDisabled={isDisabled}
               onPress={() => {
                 onEdit();
-                photo.clear();
+                photo.discard();
               }}
             >
-              {photo.hasSavedPhoto ? "Discard replacement" : "Discard photo"}
+              {DISCARD_LABELS[discardable]}
             </Button>
           ) : null
         }
@@ -196,6 +201,11 @@ export function PhotoEditor({ photo, isDisabled, onEdit }: PhotoEditorProps) {
               Retry photo upload
             </Button>
           </div>
+        ) : null}
+        {state.status === "removed" && !photo.isPreparing ? (
+          <p role="status" className="text-sm text-muted">
+            Photo will be removed when you save.
+          </p>
         ) : null}
         {state.status === "ready" ? (
           <p role="status" className="text-sm text-muted">

@@ -400,8 +400,11 @@ describe("recipe photo serialization", () => {
     ).toMatchObject({ photo: "scratch/soup.jpg", photoFocus: [0.2, 0.8] });
   });
 
-  it("omits photo fields when no photo was selected", () => {
-    const info = toIngredientInfo(recipeDraft());
+  it.each([
+    { selection: "no photo was selected", photo: undefined },
+    { selection: "the saved photo is removed", photo: "removed" as const },
+  ])("omits photo fields when $selection", ({ photo }) => {
+    const info = toIngredientInfo(recipeDraft({ photo }));
     expect(info).not.toHaveProperty("photo");
     expect(info).not.toHaveProperty("photoFocus");
   });

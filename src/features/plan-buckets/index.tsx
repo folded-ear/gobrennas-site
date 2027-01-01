@@ -162,7 +162,7 @@ export function BucketDialog({
       </ConfirmDialog>
     );
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current) return;
     busy.current = true;

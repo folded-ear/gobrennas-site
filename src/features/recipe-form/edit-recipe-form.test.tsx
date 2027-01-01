@@ -20,6 +20,7 @@ import { GetRecipeForEditDocument } from "./__generated__/getRecipeForEdit.gener
 import { RecipeLabelSuggestionsDocument } from "./__generated__/recipeLabelSuggestions.generated";
 import { RecognizeIngredientDocument } from "./__generated__/recognizeIngredient.generated";
 import { UpdateRecipeDocument } from "./__generated__/updateRecipe.generated";
+import type { EditableRecipe } from "./edit-recipe-draft";
 import { EditRecipeForm } from "./edit-recipe-form";
 import {
   borrowedToppingMock,
@@ -78,6 +79,17 @@ const success = {
     },
   },
 };
+function removalReply(photo: EditableRecipe["photo"]) {
+  return {
+    data: {
+      ...success.data,
+      photoRemoval: {
+        __typename: "LibraryMutation",
+        removeRecipePhoto: { __typename: "Recipe", id: "pie", photo },
+      },
+    },
+  };
+}
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -197,6 +209,61 @@ describe("editing owned recipes", () => {
     await user.click(screen.getByRole("button", { name: "Save recipe" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith("pie"));
   });
+
+  it.each([
+    { failure: "network", reply: { error: new Error("Offline") } },
+    {
+      failure: "photo still there",
+      reply: { result: removalReply(storedRecipe.photo!) },
+    },
+  ])(
+    "removes the saved photo with the save, keeping the removal through a failure ($failure)",
+    async ({ reply }) => {
+      const user = userEvent.setup();
+      const onSaved = vi.fn();
+      const cache = buildInMemoryCache();
+      const evict = vi.spyOn(cache, "evict");
+      const request = {
+        query: UpdateRecipeDocument,
+        variables: { id: "pie", info: storedInfo, removePhoto: true },
+      };
+      render(
+        <EditRecipeForm
+          onDeleted={vi.fn()}
+          id="pie"
+          onSaved={onSaved}
+          onCancel={() => {}}
+        />,
+        {
+          cache,
+          mocks: [
+            load,
+            borrowedToppingMock,
+            labels,
+            ...recognitionMocks,
+            { request, ...reply },
+            { request, result: removalReply(null) },
+          ],
+        },
+      );
+      await user.click(
+        await screen.findByRole("button", { name: "Discard photo" }),
+      );
+      await user.click(screen.getByRole("button", { name: "Save recipe" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Couldn’t save recipe",
+      );
+      expect(
+        screen.getByRole("button", { name: "Restore photo" }),
+      ).toBeEnabled();
+      expect(evict).not.toHaveBeenCalled();
+      expect(onSaved).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole("button", { name: "Save recipe" }));
+      await waitFor(() => expect(onSaved).toHaveBeenCalledWith("pie"));
+      expect(evict).toHaveBeenCalledWith({ id: "Ingredient:pie" });
+    },
+  );
 
   it.each([true, false])(
     "handles an uploaded replacement (discard: %s)",
@@ -724,6 +791,46 @@ describe("copying recipes", () => {
       });
       expect(evict).not.toHaveBeenCalledWith({ id: "Ingredient:pie" });
       expect(evict).not.toHaveBeenCalledWith({ id: "Ingredient:crust" });
+    },
+  );
+
+  it.each([
+    { copy: true, button: "Save copy" },
+    { copy: false, button: "Save as copy" },
+  ])(
+    "leaves a discarded photo out of the copy from $button",
+    async ({ copy, button }) => {
+      render(<RecipeEdit id="pie" copy={copy} />, {
+        mocks: [
+          load,
+          borrowedToppingMock,
+          labels,
+          ...recognitionMocks,
+          {
+            request: {
+              query: CreateRecipeFromDocument,
+              variables: {
+                sourceRecipeId: "pie",
+                info: copiedInfo,
+                noPhoto: true,
+              },
+            },
+            result: {
+              data: {
+                library: {
+                  __typename: "LibraryMutation",
+                  createRecipeFrom: { __typename: "Recipe", id: "new-pie" },
+                },
+              },
+            },
+          },
+        ],
+      });
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Discard photo" }),
+      );
+      await userEvent.click(screen.getByRole("button", { name: button }));
+      await waitFor(() => expect(replace).toHaveBeenCalledWith("/recipes"));
     },
   );
 

@@ -217,8 +217,8 @@ Delivery: Built
 - Copying uses the saved library recipe, not a planned occurrence's quantities,
   notes, or ingredient edits.
 - An unchanged photo is copied with its original focus, and an uploaded
-  replacement is used instead. A change to only the photo's focus is not
-  copied.
+  replacement is used instead. A discarded photo is left out of the copy, and
+  the source keeps it. A change to only the photo's focus is not copied.
 - Copying reuses the editor's validation, upload, pending, and failure behavior.
   A failed save preserves the draft and allows retry; repeated submissions while
   pending are blocked. A missing or unchanged returned recipe ID is a failure.
@@ -343,9 +343,13 @@ Delivery: Built
   Discarding a selection does not delete an already-uploaded scratch file.
 - Editing uses the same photo controls with the saved photo as the starting
   point. Focus changes alone do not upload a file. A replacement is uploaded
-  the same way; Discard replacement restores the saved photo and focus. A
-  saved photo can't be removed
-  ([BFS-79](https://linear.app/go-brennas/issue/BFS-79)).
+  the same way; Discard replacement restores the saved photo and focus.
+- Discard photo on a saved photo removes it when the recipe is saved. Until
+  then, the field says so, and Restore photo brings back the saved photo and
+  focus. Canceling keeps the photo. Choosing a new photo after discarding the
+  saved one is a replacement, and discarding that restores the saved photo.
+- Removing the photo and saving the recipe succeed or fail together. A failed
+  save keeps the removal, so saving again retries it.
 
 ### Importing from a photo
 

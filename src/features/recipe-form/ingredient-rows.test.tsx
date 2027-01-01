@@ -100,7 +100,7 @@ describe("IngredientRows", () => {
     "inserts and focuses a row below the current row using %s without submitting",
     async (action) => {
       const user = userEvent.setup();
-      const onSubmit = vi.fn((event: React.FormEvent) =>
+      const onSubmit = vi.fn((event: React.SubmitEvent) =>
         event.preventDefault(),
       );
       render(

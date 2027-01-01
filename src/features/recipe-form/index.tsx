@@ -9,7 +9,13 @@ import type { RecipeDraftWrites } from "@/lib/recipe-draft-writes";
 import type { SavedPhoto, UploadPhoto } from "@/lib/recipe-photo/types";
 import { Alert, Button, Form, Spinner } from "@heroui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  type ReactNode,
+  type SyntheticEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { DeleteRecipeButton } from "./delete-recipe-button";
 import { appendDirectionsText, appendIngredientLines } from "./draft-writes";
@@ -17,7 +23,7 @@ import { RecipeFormError } from "./edit-recipe-draft";
 import type { RecognizeIngredient } from "./ingredient-recognition";
 import { IngredientRows } from "./ingredient-rows";
 import { OwnedSections } from "./owned-sections";
-import { recipeDraftSchema, type RecipeDraft } from "./recipe-draft";
+import { type RecipeDraft, recipeDraftSchema } from "./recipe-draft";
 import { createRecognitionQueue } from "./recognition-queue";
 
 /** What a screen may add to the form: controls, and content that writes. */
@@ -65,13 +71,24 @@ export function RecipeForm({
     handleSubmit,
     getValues,
     setValue,
-    formState: { isSubmitting, isSubmitted },
+    formState: { isSubmitting, isSubmitted, submitCount },
   } = useForm<RecipeDraft>({
     defaultValues: initialDraft,
     resolver: zodResolver(recipeDraftSchema, undefined, { raw: true }),
     mode: "onSubmit",
     reValidateMode: "onChange",
+    // error focus is done in an effect; it races with disable-while-submitting
+    // (BFS-150)
+    shouldFocusError: false,
   });
+  const formRef = useRef<HTMLFormElement>(null);
+  // Fields are disabled while submitting, so focus waits until they're not.
+  // BFS-150 will make this unnecessary.
+  useEffect(() => {
+    formRef.current
+      ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+      ?.focus();
+  }, [submitCount]);
   const title = useWatch({ control, name: "title" });
   const [recognitionQueue] = useState(createRecognitionQueue);
   const [hasSaveFailure, setHasSaveFailure] = useState(false);
@@ -128,7 +145,7 @@ export function RecipeForm({
   }
 
   async function handleFormSubmit(
-    event: FormEvent<HTMLFormElement>,
+    event: SyntheticEvent<HTMLFormElement>,
   ): Promise<void> {
     event.preventDefault();
     if (isSubmittingRef.current || !photoUpload.canSave()) {
@@ -150,6 +167,7 @@ export function RecipeForm({
 
   return (
     <Form
+      ref={formRef}
       aria-busy={isSubmitting}
       aria-label="Recipe details"
       className="flex w-full flex-col gap-0"
