@@ -8,7 +8,10 @@ import {
 } from "@/features/pantry-admin/list-state";
 import { usePageSize } from "@/features/pantry-admin/use-page-size";
 import { isUnauthorized } from "@/lib/apollo/is-unauthorized";
-import { PantrySearchDocument } from "@/screens/__generated__/pantry.generated";
+import {
+  PantryLabelsDocument,
+  PantrySearchDocument,
+} from "@/screens/__generated__/pantry.generated";
 import { skipToken, useQuery } from "@apollo/client/react";
 import { useState } from "react";
 
@@ -25,6 +28,7 @@ function toVariables({ query, sort, cursors }: ListState, first: number) {
 export function Pantry() {
   const [list, setList] = useState(INITIAL_LIST_STATE);
   const [pageSize, rowsRef] = usePageSize();
+  const labels = useQuery(PantryLabelsDocument);
   const { data, previousData, loading, error, refetch } = useQuery(
     PantrySearchDocument,
     pageSize === undefined
@@ -58,6 +62,16 @@ export function Pantry() {
         void refetch().catch(() => {
           /* The query shows the error. */
         });
+      }}
+      labelSuggestions={{
+        labels: labels.data?.labels.all.map((label) => label.name) ?? [],
+        isLoading: labels.loading,
+        hasError: labels.error !== undefined,
+        onRetry: () => {
+          void labels.refetch().catch(() => {
+            /* The editor shows the error. */
+          });
+        },
       }}
     />
   );

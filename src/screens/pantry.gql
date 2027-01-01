@@ -28,3 +28,12 @@ query PantrySearch(
     }
   }
 }
+
+query PantryLabels {
+  labels {
+    all {
+      id
+      name
+    }
+  }
+}

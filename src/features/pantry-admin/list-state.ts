@@ -71,6 +71,13 @@ export function previousPage(state: ListState): ListState {
   return { ...state, cursors: state.cursors.slice(0, -1), selectedIds: [] };
 }
 
+export function deselect(state: ListState, ids: readonly string[]): ListState {
+  return {
+    ...state,
+    selectedIds: state.selectedIds.filter((id) => !ids.includes(id)),
+  };
+}
+
 /** I select among the rows shown, which are all that "all" means. */
 export function select(
   state: ListState,

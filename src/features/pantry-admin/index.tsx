@@ -1,12 +1,16 @@
 "use client";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { CombineIcon } from "@/components/icons";
+import type { LabelSuggestions } from "@/components/label-editor";
 import { SectionHeader } from "@/components/section-header";
 import type { FragmentType } from "@apollo/client";
 import { Alert, Button, SearchField, Skeleton } from "@heroui/react";
-import { type Ref, useEffect, useState } from "react";
+import { type Ref, useEffect, useRef, useState } from "react";
 import type { PantryTableFragment } from "./__generated__/pantryTable.generated";
 import { type ColumnId, ColumnMenu, COLUMNS_AT_FIRST } from "./column-menu";
 import {
+  deselect,
   duplicatesOf,
   findDuplicates,
   type ListState,
@@ -19,12 +23,20 @@ import {
 } from "./list-state";
 import { Paging } from "./paging";
 import { PantryTable } from "./table";
+import { useRemovals } from "./use-removals";
+import { type Subject, UsesDialog } from "./uses-dialog";
 
 const TITLE = "Pantry";
 const SEARCH_DELAY_MS = 250;
+const FEWEST_TO_COMBINE = 2;
 /** Until the table's size is known, I fill the window and no more. */
 const FILLS_WINDOW =
   "flex h-[calc(100dvh-var(--section-nav-clearance))] flex-col";
+
+type OpenDialog =
+  | { kind: "uses"; item: Subject }
+  | { kind: "delete"; item: Subject }
+  | { kind: "combine"; ids: readonly string[] };
 
 /** One page of search results. */
 export type PantryPage = {
@@ -45,6 +57,7 @@ type PantryAdminProps = {
   isLoading: boolean;
   hasError: boolean;
   onRetry: () => void;
+  labelSuggestions: LabelSuggestions;
 };
 
 function RowsLoading() {
@@ -83,15 +96,29 @@ export function PantryAdmin({
   isLoading,
   hasError,
   onRetry,
+  labelSuggestions,
 }: PantryAdminProps) {
   const [columns, setColumns] = useState(COLUMNS_AT_FIRST);
-  const { text, cursors } = list;
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const { combineItems, deleteItem } = useRemovals();
+  const searchField = useRef<HTMLInputElement>(null);
+  const isRemoved = useRef(false);
+  const { text, cursors, selectedIds } = list;
   const ids = page?.items.map((it) => it.id) ?? [];
 
   useEffect(() => {
     const timer = setTimeout(() => onListChange(search), SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
   }, [text, onListChange]);
+
+  useEffect(() => {
+    // What a removal was started from is gone, or has nothing left to do.
+    if (dialog !== null || !isRemoved.current) return;
+    isRemoved.current = false;
+    searchField.current?.focus();
+  }, [dialog]);
+
+  const close = () => setDialog(null);
 
   return (
     <div className={page ? undefined : FILLS_WINDOW}>
@@ -106,7 +133,10 @@ export function PantryAdmin({
           >
             <SearchField.Group>
               <SearchField.SearchIcon />
-              <SearchField.Input placeholder="Search names, synonyms, and labels" />
+              <SearchField.Input
+                ref={searchField}
+                placeholder="Search names, synonyms, and labels"
+              />
               <SearchField.ClearButton aria-label="Clear search" />
             </SearchField.Group>
           </SearchField>
@@ -129,7 +159,7 @@ export function PantryAdmin({
               columns={columns}
               sort={list.sort}
               onSortChange={(by) => onListChange((it) => sort(it, by))}
-              selectedIds={list.selectedIds}
+              selectedIds={selectedIds}
               onSelectionChange={(keys) =>
                 onListChange((it) => select(it, keys, ids))
               }
@@ -137,6 +167,9 @@ export function PantryAdmin({
               onFindDuplicates={(id) =>
                 onListChange((it) => findDuplicates(it, id))
               }
+              onShowUses={(item) => setDialog({ kind: "uses", item })}
+              onDelete={(item) => setDialog({ kind: "delete", item })}
+              labelSuggestions={labelSuggestions}
               emptyMessage={
                 cursors.length > 0 ? "No more items." : "No items match."
               }
@@ -146,10 +179,21 @@ export function PantryAdmin({
           )}
         </div>
         <div className="flex min-h-9 items-center justify-between gap-sm">
-          <span className="text-sm">
-            {list.selectedIds.length > 0 &&
-              `${list.selectedIds.length} selected`}
-          </span>
+          <div className="flex items-center gap-sm text-sm">
+            {selectedIds.length > 0 && (
+              <span>{selectedIds.length} selected</span>
+            )}
+            {selectedIds.length >= FEWEST_TO_COMBINE && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => setDialog({ kind: "combine", ids: selectedIds })}
+              >
+                <CombineIcon size="small" aria-hidden />
+                Combine
+              </Button>
+            )}
+          </div>
           <Paging
             offset={cursors.length * pageSize}
             count={ids.length}
@@ -163,6 +207,46 @@ export function PantryAdmin({
           />
         </div>
       </div>
+      {dialog?.kind === "uses" && (
+        <UsesDialog item={dialog.item} onClose={close} />
+      )}
+      {dialog?.kind === "combine" && (
+        <ConfirmDialog
+          isOpen
+          onOpenChange={close}
+          heading={`Combine ${dialog.ids.length} items?`}
+          confirmLabel="Combine"
+          pendingLabel="Combining items"
+          pendingText="Combining…"
+          failureTitle="Couldn’t combine the items"
+          failureDescription="Check your connection, then try again."
+          onConfirm={async () => {
+            await combineItems(dialog.ids);
+            isRemoved.current = true;
+            onListChange((it) => deselect(it, dialog.ids));
+          }}
+        >
+          Irrevocably combine these {dialog.ids.length} selected items?
+        </ConfirmDialog>
+      )}
+      {dialog?.kind === "delete" && (
+        <ConfirmDialog
+          isOpen
+          onOpenChange={close}
+          heading={`Delete “${dialog.item.name}”?`}
+          confirmLabel="Delete"
+          pendingLabel="Deleting the item"
+          failureTitle="Couldn’t delete the item"
+          failureDescription="Check your connection, then try again."
+          onConfirm={async () => {
+            await deleteItem(dialog.item.id);
+            isRemoved.current = true;
+            onListChange((it) => deselect(it, [dialog.item.id]));
+          }}
+        >
+          This action cannot be undone.
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

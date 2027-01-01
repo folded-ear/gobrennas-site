@@ -25,6 +25,7 @@ import {
   LucideIcon,
   LucideProps,
   MapPinOff,
+  Merge,
   Moon,
   PackagePlus,
   Pencil,
@@ -94,6 +95,7 @@ export const ClearIcon = createIcon(X);
 export const CloseIcon = createIcon(X);
 export const CloudUploadIcon = createIcon(CloudUpload);
 export const ColumnsIcon = createIcon(Columns3);
+export const CombineIcon = createIcon(Merge);
 export const CookIcon = createIcon(ChefHat);
 export const CookedItIcon = createIcon(Ladle);
 export const CopyIcon = createIcon(Copy);

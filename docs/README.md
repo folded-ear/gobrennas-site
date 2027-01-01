@@ -123,6 +123,7 @@ Start new documents from the [product](templates/product.md),
 
 - [Ingredient recognition](product/ingredient-recognition.md)
 - [Navigation](product/navigation.md)
+- [Pantry](product/pantry.md)
 - [Planner](product/planner.md)
 - [Profile](product/profile.md)
 - [Recipes](product/recipes.md)

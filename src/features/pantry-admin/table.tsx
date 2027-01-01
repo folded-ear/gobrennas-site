@@ -1,4 +1,5 @@
-import { FindDuplicatesIcon } from "@/components/icons";
+import { DeleteIcon, FindDuplicatesIcon, ViewIcon } from "@/components/icons";
+import type { LabelSuggestions } from "@/components/label-editor";
 import { formatRecentDay } from "@/lib/dates";
 import type { FragmentType } from "@apollo/client";
 import { useFragment } from "@apollo/client/react";
@@ -15,7 +16,11 @@ import {
   PantryTableFragmentDoc,
 } from "./__generated__/pantryTable.generated";
 import { COLUMN_NAMES, type ColumnId } from "./column-menu";
+import { LabelsCell } from "./labels-cell";
+import { NameCell } from "./name-cell";
+import { SynonymsCell } from "./synonyms-cell";
 import { ROW_HEIGHT } from "./use-page-size";
+import type { Subject } from "./uses-dialog";
 
 const COLUMN = clsx(ROW_HEIGHT, "px-sm py-0");
 const CELL = clsx(ROW_HEIGHT, "truncate px-sm py-0");
@@ -30,14 +35,15 @@ type PantryTableProps = {
   /** The item whose duplicates are shown, if any. */
   duplicatesOf?: string;
   onFindDuplicates: (id: string) => void;
+  onShowUses: (item: Subject) => void;
+  onDelete: (item: Subject) => void;
+  labelSuggestions: LabelSuggestions;
   /** What I say when there's nothing to list. */
   emptyMessage: string;
 };
 
 /** An item just removed is briefly still listed, but no longer cached. */
-function isCached(
-  item: Partial<PantryTableFragment> | null,
-): item is PantryTableFragment {
+function isCached(item: { id?: string } | null): item is PantryTableFragment {
   return item?.id !== undefined;
 }
 
@@ -77,13 +83,17 @@ export function PantryTable({
   onSelectionChange,
   duplicatesOf,
   onFindDuplicates,
+  onShowUses,
+  onDelete,
+  labelSuggestions,
   emptyMessage,
 }: PantryTableProps) {
   const { data } = useFragment({
     fragment: PantryTableFragmentDoc,
+    fragmentName: "pantryTable",
     from: [...refs],
   });
-  const cached: readonly (Partial<PantryTableFragment> | null)[] = data;
+  const cached: readonly ({ id?: string } | null)[] = data;
   const items = cached.filter(isCached);
   const shows = (id: ColumnId) => columns.includes(id);
 
@@ -149,6 +159,9 @@ export function PantryTable({
                 {COLUMN_NAMES.useCount}
               </SortableColumn>
             )}
+            <Table.Column className={clsx(COLUMN, "w-12")}>
+              <span className="sr-only">Delete</span>
+            </Table.Column>
           </Table.Header>
           <Table.Body
             renderEmptyState={() => (
@@ -168,15 +181,17 @@ export function PantryTable({
                 {shows("id") && (
                   <Table.Cell className={CELL}>{item.id}</Table.Cell>
                 )}
-                <Table.Cell className={CELL}>{item.name}</Table.Cell>
+                <Table.Cell className={CELL}>
+                  <NameCell item={item} />
+                </Table.Cell>
                 {shows("synonyms") && (
                   <Table.Cell className={CELL}>
-                    {item.synonyms?.join(", ")}
+                    <SynonymsCell item={item} />
                   </Table.Cell>
                 )}
                 {shows("labels") && (
                   <Table.Cell className={CELL}>
-                    {item.labels?.join(", ")}
+                    <LabelsCell item={item} suggestions={labelSuggestions} />
                   </Table.Cell>
                 )}
                 {shows("storeOrder") && (
@@ -202,8 +217,31 @@ export function PantryTable({
                   </Table.Cell>
                 )}
                 {shows("useCount") && (
-                  <Table.Cell className={CELL}>{item.useCount}</Table.Cell>
+                  <Table.Cell className={CELL}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`Show uses of ${item.name} (${item.useCount})`}
+                      isDisabled={item.useCount === 0}
+                      onPress={() => onShowUses(item)}
+                    >
+                      <ViewIcon size="small" aria-hidden />
+                      {item.useCount}
+                    </Button>
+                  </Table.Cell>
                 )}
+                <Table.Cell className={CELL}>
+                  <Button
+                    isIconOnly
+                    size="sm"
+                    variant="ghost"
+                    aria-label={`Delete ${item.name}`}
+                    isDisabled={item.useCount > 0}
+                    onPress={() => onDelete(item)}
+                  >
+                    <DeleteIcon size="small" aria-hidden />
+                  </Button>
+                </Table.Cell>
               </Table.Row>
             ))}
           </Table.Body>

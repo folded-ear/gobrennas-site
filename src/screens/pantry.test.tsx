@@ -1,11 +1,21 @@
 import { SortDir } from "@/__generated__/graphql";
 import { ErrorFallback } from "@/components/error-fallback";
+import { SetPantryItemLabelsDocument } from "@/features/pantry-admin/__generated__/labelsCell.generated";
+import { RenamePantryItemDocument } from "@/features/pantry-admin/__generated__/nameCell.generated";
+import { PantryItemUsesDocument } from "@/features/pantry-admin/__generated__/pantryItemUses.generated";
 import type { PantryTableFragment } from "@/features/pantry-admin/__generated__/pantryTable.generated";
+import {
+  CombinePantryItemsDocument,
+  DeletePantryItemDocument,
+} from "@/features/pantry-admin/__generated__/removals.generated";
+import { SetPantryItemSynonymsDocument } from "@/features/pantry-admin/__generated__/synonymsCell.generated";
 import { render, screen, userEvent, within } from "@/test";
+import type { DocumentNode } from "@apollo/client";
 import type { MockLink } from "@apollo/client/testing";
 import { ErrorBoundary } from "react-error-boundary";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  PantryLabelsDocument,
   PantrySearchDocument,
   type PantrySearchQueryVariables,
 } from "./__generated__/pantry.generated";
@@ -16,7 +26,11 @@ vi.mock("@/components/login", () => ({ Login: () => <p>Login screen</p> }));
 // With nothing laid out, a page has the fewest rows one can.
 const PAGE_SIZE = 5;
 
-type Item = PantryTableFragment & { __typename: "PantryItem" };
+type Item = Omit<PantryTableFragment, " $fragmentRefs"> & {
+  __typename: "PantryItem";
+  synonyms: string[] | null;
+  labels: string[] | null;
+};
 
 function item(id: number, name: string, more: Partial<Item> = {}): Item {
   return {
@@ -47,12 +61,19 @@ let items: Item[];
 let searches: PantrySearchQueryVariables[];
 let searchFails: boolean;
 let signedOut: boolean;
+let labels: string[];
+let changes: object[];
+let changesFail: boolean;
 
 beforeEach(() => {
   items = [SALT, KOSHER_SALT, ...STAPLES];
   searches = [];
   searchFails = false;
   signedOut = false;
+  labels = ["Baking", "Spice"];
+  changes = [];
+  changesFail = false;
+  usesFail = false;
 });
 
 /** I answer a search with a page of whichever items match. */
@@ -104,8 +125,121 @@ const searchMock: MockLink.MockedResponse = {
         : answer(variables as PantrySearchQueryVariables),
 };
 
+const labelsMock: MockLink.MockedResponse = {
+  request: { query: PantryLabelsDocument },
+  maxUsageCount: Number.POSITIVE_INFINITY,
+  result: () => ({
+    data: {
+      labels: {
+        __typename: "LabelsQuery",
+        all: labels.map((name) => ({ __typename: "Label", id: name, name })),
+      },
+    },
+  }),
+};
+
+/** I answer a pantry mutation, having made its change. */
+function changeMock(
+  query: DocumentNode,
+  field: string,
+  change: (variables: Record<string, never>) => object,
+): MockLink.MockedResponse {
+  return {
+    request: { query, variables: () => true },
+    maxUsageCount: Number.POSITIVE_INFINITY,
+    result: (variables) => {
+      changes.push(variables);
+      if (changesFail) return { errors: [{ message: "ERROR: deadlock" }] };
+      return {
+        data: {
+          pantry: {
+            __typename: "PantryMutation",
+            [field]: change(variables as Record<string, never>),
+          },
+        },
+      };
+    },
+  };
+}
+
+function update(id: string, change: Partial<Item>): Item {
+  items = items.map((it) => (it.id === id ? { ...it, ...change } : it));
+  return items.find((it) => it.id === id)!;
+}
+
+const changeMocks = [
+  changeMock(RenamePantryItemDocument, "renameItem", ({ id, name }) => {
+    const { name: old, synonyms } = items.find((it) => it.id === id)!;
+    return update(id, { name, synonyms: [...(synonyms ?? []), old] });
+  }),
+  changeMock(SetPantryItemSynonymsDocument, "setSynonyms", (it) =>
+    update(it.id, { synonyms: it.synonyms }),
+  ),
+  changeMock(SetPantryItemLabelsDocument, "setLabels", (it) => {
+    labels = [...new Set([...labels, ...(it.labels as string[])])];
+    return update(it.id, { labels: it.labels });
+  }),
+  changeMock(CombinePantryItemsDocument, "combineItems", ({ ids }) => {
+    const [kept, ...gone] = ids as string[];
+    items = items.filter((it) => !gone.includes(it.id));
+    return update(kept!, { synonyms: ["combined"] });
+  }),
+  changeMock(DeletePantryItemDocument, "deleteItem", ({ id }) => {
+    items = items.filter((it) => it.id !== id);
+    return { __typename: "Deletion", id };
+  }),
+];
+
+let usesFail: boolean;
+
+const usesMock: MockLink.MockedResponse = {
+  request: { query: PantryItemUsesDocument, variables: () => true },
+  maxUsageCount: Number.POSITIVE_INFINITY,
+  result: () =>
+    usesFail
+      ? { errors: [{ message: "ERROR: timeout" }] }
+      : {
+          data: {
+            library: {
+              __typename: "LibraryQuery",
+              recipes: {
+                __typename: "RecipeConnection",
+                edges: [
+                  {
+                    __typename: "RecipeConnectionEdge",
+                    cursor: "0",
+                    node: {
+                      __typename: "Recipe",
+                      id: "90",
+                      name: "Brine",
+                      owner: {
+                        __typename: "User",
+                        id: "80",
+                        name: "Pat",
+                        email: "pat@example.com",
+                        imageUrl: null,
+                      },
+                      ingredients: ["1 c salt", "salt, to taste"].map(
+                        (raw) => ({ __typename: "IngredientRef", raw }),
+                      ),
+                    },
+                  },
+                ],
+                pageInfo: {
+                  __typename: "PageInfo",
+                  hasNextPage: false,
+                  endCursor: "0",
+                },
+              },
+            },
+          },
+        },
+};
+
+const mocks = [searchMock, labelsMock, usesMock, ...changeMocks];
+
 async function show() {
-  render(<Pantry />, { mocks: [searchMock] });
+  render(<Pantry />, { mocks });
   const user = userEvent.setup();
   await screen.findByRole("grid", { name: "Pantry items" });
   return user;
@@ -135,7 +269,7 @@ describe("Pantry", () => {
     await show();
 
     expect(shownNames()).toEqual(FIRST_PAGE);
-    expect(columns()).toEqual(["Name", "Synonyms", "Dupes", "Uses"]);
+    expect(columns()).toEqual(["Name", "Synonyms", "Dupes", "Uses", "Delete"]);
     expect(rowOf("salt")).toHaveTextContent("table salt, sea salt");
     expect(searches).toEqual([
       expect.objectContaining({ query: "", sortBy: null, first: PAGE_SIZE }),
@@ -143,7 +277,7 @@ describe("Pantry", () => {
   });
 
   it("shows that it's loading until there are items", async () => {
-    render(<Pantry />, { mocks: [searchMock] });
+    render(<Pantry />, { mocks });
 
     expect(
       screen.getByRole("status", { name: "Loading pantry" }),
@@ -269,14 +403,20 @@ describe("Pantry", () => {
     await user.keyboard("{Escape}");
 
     await vi.waitFor(() =>
-      expect(columns()).toEqual(["Name", "Synonyms", "Labels", "Dupes"]),
+      expect(columns()).toEqual([
+        "Name",
+        "Synonyms",
+        "Labels",
+        "Dupes",
+        "Delete",
+      ]),
     );
     expect(rowOf("salt")).toHaveTextContent("Spice");
   });
 
   it("offers another try when the first load fails", async () => {
     searchFails = true;
-    render(<Pantry />, { mocks: [searchMock] });
+    render(<Pantry />, { mocks });
     const user = userEvent.setup();
 
     const alert = await screen.findByRole("alert");
@@ -308,9 +448,186 @@ describe("Pantry", () => {
       <ErrorBoundary FallbackComponent={ErrorFallback}>
         <Pantry />
       </ErrorBoundary>,
-      { mocks: [searchMock] },
+      { mocks },
     );
 
     expect(await screen.findByText("Login screen")).toBeVisible();
+  });
+
+  it("renames an item, which keeps its old name as a synonym", async () => {
+    const user = await show();
+
+    await user.click(screen.getByRole("button", { name: "flour" }));
+    const field = await screen.findByRole("textbox", { name: "Name" });
+    await user.clear(field);
+    await user.type(field, " bread flour {Enter}");
+
+    await vi.waitFor(() => expect(shownNames()).toContain("bread flour"));
+    expect(changes).toEqual([{ id: "3", name: "bread flour" }]);
+    expect(
+      within(rowOf("bread flour")).getByRole("button", { name: "flour" }),
+    ).toBeVisible();
+  });
+
+  it("won't leave an item without a name", async () => {
+    const user = await show();
+
+    await user.click(screen.getByRole("button", { name: "flour" }));
+    await user.clear(await screen.findByRole("textbox", { name: "Name" }));
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByText("An item needs a name.")).toBeVisible();
+    expect(changes).toEqual([]);
+  });
+
+  it("edits synonyms as text", async () => {
+    const user = await show();
+
+    await user.click(
+      screen.getByRole("button", { name: "table salt, sea salt" }),
+    );
+    await user.type(
+      await screen.findByRole("textbox", { name: /Synonyms/ }),
+      ", sel,{Enter}",
+    );
+
+    await vi.waitFor(() =>
+      expect(rowOf("salt")).toHaveTextContent("table salt, sea salt, sel"),
+    );
+    expect(changes).toEqual([
+      { id: "1", synonyms: ["table salt", "sea salt", "sel"] },
+    ]);
+  });
+
+  it("edits the synonyms of an item without any", async () => {
+    items = [item(1, "salt", { synonyms: null, labels: null })];
+    const user = await show();
+
+    await user.click(screen.getByRole("button", { name: "Synonyms of salt" }));
+    await user.type(
+      await screen.findByRole("textbox", { name: /Synonyms/ }),
+      "sel{Enter}",
+    );
+
+    await vi.waitFor(() =>
+      expect(changes).toEqual([{ id: "1", synonyms: ["sel"] }]),
+    );
+  });
+
+  it("adds a label, offering those there are", async () => {
+    const user = await show();
+    await user.click(screen.getByRole("button", { name: "Columns" }));
+    await user.click(
+      await screen.findByRole("menuitemcheckbox", { name: "Labels" }),
+    );
+    await user.keyboard("{Escape}");
+
+    await user.click(await screen.findByRole("button", { name: "Spice" }));
+    await user.click(await screen.findByRole("option", { name: "Baking" }));
+    await user.keyboard("{Shift>}{Tab}{/Shift}");
+
+    await vi.waitFor(() =>
+      expect(changes).toEqual([{ id: "1", labels: ["Spice", "Baking"] }]),
+    );
+  });
+
+  it("shows where an item is used, and how much more", async () => {
+    const user = await show();
+
+    await user.click(
+      screen.getByRole("button", { name: "Show uses of salt (3)" }),
+    );
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Uses of “salt”",
+    });
+    expect(await within(dialog).findByText("Brine")).toBeVisible();
+    expect(within(dialog).getByText("1 c salt")).toBeVisible();
+    expect(within(dialog).getByText("salt, to taste")).toBeVisible();
+    expect(within(dialog).getByText("1 more")).toBeVisible();
+  });
+
+  it("offers another try when uses don't load", async () => {
+    usesFail = true;
+    const user = await show();
+    await user.click(
+      screen.getByRole("button", { name: "Show uses of salt (3)" }),
+    );
+    expect(await screen.findByText("Couldn’t load the uses")).toBeVisible();
+
+    usesFail = false;
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Brine")).toBeVisible();
+  });
+
+  it("combines selected items, once asked twice", async () => {
+    const user = await show();
+    await user.click(selectRow("salt"));
+    expect(screen.queryByRole("button", { name: "Combine" })).toBeNull();
+    await user.click(selectRow("kosher salt"));
+
+    await user.click(screen.getByRole("button", { name: "Combine" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent(
+      "Irrevocably combine these 2 selected items?",
+    );
+    expect(changes).toEqual([]);
+    await user.click(within(dialog).getByRole("button", { name: "Combine" }));
+
+    await names("salt", "flour", "sugar", "butter", "eggs");
+    expect(changes).toEqual([{ ids: ["1", "2"] }]);
+    expect(searches).toHaveLength(2);
+    await vi.waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus());
+    expect(screen.queryByText(/^\d+ selected$/)).toBeNull();
+  });
+
+  it("deletes only an unused item", async () => {
+    const user = await show();
+    expect(screen.getByRole("button", { name: "Delete salt" })).toBeDisabled();
+
+    await user.click(
+      screen.getByRole("button", { name: "Delete kosher salt" }),
+    );
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Delete “kosher salt”?",
+    });
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await names("salt", "flour", "sugar", "butter", "eggs");
+    expect(changes).toEqual([{ id: "2" }]);
+    expect(searches).toHaveLength(2);
+    await vi.waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus());
+  });
+
+  it("says so when an item can't be deleted", async () => {
+    changesFail = true;
+    const user = await show();
+
+    await user.click(
+      screen.getByRole("button", { name: "Delete kosher salt" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText("Couldn’t delete the item")).toBeVisible();
+    expect(searches).toHaveLength(1);
+  });
+
+  it("doesn't call a deletion failed when only listing again did", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const user = await show();
+    await user.click(
+      screen.getByRole("button", { name: "Delete kosher salt" }),
+    );
+    const confirm = await screen.findByRole("button", { name: "Delete" });
+    searchFails = true;
+
+    await user.click(confirm);
+
+    expect(await screen.findByText("Couldn’t load pantry items")).toBeVisible();
+    expect(screen.queryByText("Couldn’t delete the item")).toBeNull();
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).toBeNull(),
+    );
   });
 });
