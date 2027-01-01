@@ -18,8 +18,8 @@ import { useState } from "react";
 function toVariables({ query, sort, cursors }: ListState, first: number) {
   return {
     query,
-    sortBy: sort ? String(sort.column) : null,
-    sortDir: sort?.direction === "descending" ? SortDir.DESC : SortDir.ASC,
+    sortBy: String(sort.column),
+    sortDir: sort.direction === "descending" ? SortDir.DESC : SortDir.ASC,
     first,
     after: cursors.at(-1) ?? null,
   };

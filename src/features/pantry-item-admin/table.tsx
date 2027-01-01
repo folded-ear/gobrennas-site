@@ -29,7 +29,7 @@ const CELL = clsx(ROW_HEIGHT, "truncate px-sm py-0");
 type PantryItemTableProps = {
   items: readonly FragmentType<PantryItemTableFragment>[];
   columns: readonly ColumnId[];
-  sort?: SortDescriptor;
+  sort: SortDescriptor;
   onSortChange: (sort: SortDescriptor) => void;
   selected: ReadonlySet<Key>;
   onSelectionChange: (selection: Selection) => void;

@@ -272,8 +272,17 @@ describe("PantryItemAdmin", () => {
     expect(columns()).toEqual(["Name", "Synonyms", "Dupes", "Uses", "Delete"]);
     expect(rowOf("salt")).toHaveTextContent("table salt, sea salt");
     expect(searches).toEqual([
-      expect.objectContaining({ query: "", sortBy: null, first: PAGE_SIZE }),
+      expect.objectContaining({
+        query: "",
+        sortBy: "name",
+        sortDir: SortDir.ASC,
+        first: PAGE_SIZE,
+      }),
     ]);
+    expect(screen.getByRole("columnheader", { name: "Name" })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
   });
 
   it("shows that it's loading until there are items", async () => {
@@ -308,7 +317,7 @@ describe("PantryItemAdmin", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("sorts by a column, then the other way", async () => {
+  it("reverses the order, then puts it back", async () => {
     const user = await show();
     const heading = screen.getByRole("columnheader", { name: "Name" });
 
@@ -316,14 +325,14 @@ describe("PantryItemAdmin", () => {
     await vi.waitFor(() =>
       expect(latestSearch()).toMatchObject({
         sortBy: "name",
-        sortDir: SortDir.ASC,
+        sortDir: SortDir.DESC,
       }),
     );
     await user.click(heading);
     await vi.waitFor(() =>
       expect(latestSearch()).toMatchObject({
         sortBy: "name",
-        sortDir: SortDir.DESC,
+        sortDir: SortDir.ASC,
       }),
     );
   });

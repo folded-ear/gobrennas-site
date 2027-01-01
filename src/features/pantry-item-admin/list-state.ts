@@ -5,8 +5,7 @@ export type ListState = {
   /** What's in the search box, perhaps not searched for yet. */
   readonly text: string;
   readonly query: string;
-  /** Left out, the API chooses the order. */
-  readonly sort?: SortDescriptor;
+  readonly sort: SortDescriptor;
   /** The cursor each page after the first started from. */
   readonly cursors: readonly string[];
   /** As the table gave it, since it notes where a range would start. */
@@ -18,6 +17,7 @@ const NONE: ReadonlySet<Key> = new Set();
 export const INITIAL_LIST_STATE: ListState = {
   text: "",
   query: "",
+  sort: { column: "name", direction: "ascending" },
   cursors: [],
   selected: NONE,
 };
@@ -51,7 +51,7 @@ export function duplicatesOf({ query }: ListState): string | undefined {
 }
 
 export function sort(state: ListState, by: SortDescriptor): ListState {
-  const isNewColumn = by.column !== state.sort?.column;
+  const isNewColumn = by.column !== state.sort.column;
   return {
     ...state,
     ...FIRST_PAGE,
