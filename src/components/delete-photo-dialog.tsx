@@ -1,6 +1,6 @@
 "use client";
 
-import { DeleteDialog } from "@/components/delete-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useDeletePhotoJob } from "@/lib/photo-jobs/use-photo-job-actions";
 
 type DeletePhotoDialogProps = {
@@ -20,7 +20,7 @@ export function DeletePhotoDialog({
 }: DeletePhotoDialogProps) {
   const remove = useDeletePhotoJob();
   return (
-    <DeleteDialog
+    <ConfirmDialog
       heading={`Delete “${name}”?`}
       confirmLabel="Delete photo"
       pendingLabel="Deleting photo"
@@ -28,9 +28,9 @@ export function DeletePhotoDialog({
       failureDescription="The photo is still here. Try again, or cancel."
       isOpen={isOpen}
       onOpenChange={onOpenChange}
-      onDelete={() => remove(jobId)}
+      onConfirm={() => remove(jobId)}
     >
       <p>This permanently deletes the photo and the text read from it.</p>
-    </DeleteDialog>
+    </ConfirmDialog>
   );
 }
