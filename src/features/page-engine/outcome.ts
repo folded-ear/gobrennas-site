@@ -1,4 +1,5 @@
 import { TextractJobStatus } from "@/__generated__/graphql";
+import { isUnauthorized } from "@/lib/apollo/is-unauthorized";
 import type { PhotoJobsQuery } from "@/lib/photo-jobs/__generated__/photoJobs.generated";
 import {
   CombinedGraphQLErrors,
@@ -18,8 +19,6 @@ type Failure =
   | { readonly kind: "unauthorized" }
   | { readonly kind: "refused"; readonly fields: readonly number[] };
 
-/** How the API reports an expired login (see getUserProfile). */
-const UNAUTHORIZED_CLASSIFICATION = "UNAUTHORIZED";
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_SERVER_ERROR = 500;
 const ALIASED_FIELD = /^s(\d+)$/;
@@ -41,15 +40,8 @@ function fieldOf(path: readonly (string | number)[] | undefined) {
 function failureOf(error: unknown): Failure | null {
   if (error === undefined || error === null) return null;
   if (CombinedGraphQLErrors.is(error)) {
-    const { errors } = error;
-    if (
-      errors.some(
-        (it) => it.extensions?.classification === UNAUTHORIZED_CLASSIFICATION,
-      )
-    ) {
-      return { kind: "unauthorized" };
-    }
-    const fields = errors.map((it) => fieldOf(it.path));
+    if (isUnauthorized(error)) return { kind: "unauthorized" };
+    const fields = error.errors.map((it) => fieldOf(it.path));
     return {
       kind: "refused",
       fields: fields.includes(undefined)

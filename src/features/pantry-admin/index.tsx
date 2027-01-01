@@ -50,6 +50,8 @@ type PantryAdminProps = {
   onListChange: (change: (list: ListState) => ListState) => void;
   /** The results to show, perhaps of the search before this one. */
   page?: PantryPage;
+  /** Whether those are still the results of an earlier search or page. */
+  isStale: boolean;
   /** How many rows a full page has, once known. */
   pageSize?: number;
   /** Given the element my rows go in, for measuring. */
@@ -91,6 +93,7 @@ export function PantryAdmin({
   list,
   onListChange,
   page,
+  isStale,
   pageSize = 0,
   rowsRef,
   isLoading,
@@ -197,8 +200,8 @@ export function PantryAdmin({
           </div>
           <Paging
             offset={cursors.length * pageSize}
-            count={ids.length}
-            hasNextPage={page?.hasNextPage ?? false}
+            count={isStale ? 0 : ids.length}
+            hasNextPage={!isStale && (page?.hasNextPage ?? false)}
             isLoading={isLoading}
             onPrevious={() => onListChange(previousPage)}
             onNext={() => {

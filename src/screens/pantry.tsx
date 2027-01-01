@@ -54,6 +54,7 @@ export function Pantry() {
           endCursor: results.pageInfo.endCursor,
         }
       }
+      isStale={data === undefined}
       pageSize={pageSize}
       rowsRef={rowsRef}
       isLoading={loading || pageSize === undefined}

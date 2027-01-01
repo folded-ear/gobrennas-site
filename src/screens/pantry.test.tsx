@@ -460,6 +460,12 @@ describe("Pantry", () => {
 
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(shownNames()).toEqual(FIRST_PAGE);
+    expect(screen.queryByText(/^\d+ – \d+ of/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Previous page" }));
+
+    expect(await screen.findByText("1 – 5 of many")).toBeVisible();
   });
 
   it("leads to signing in when signed out", async () => {
