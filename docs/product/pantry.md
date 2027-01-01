@@ -40,6 +40,8 @@ find and fix them.
 - Renaming an item keeps its old name as a synonym. A name can't be blank.
 - An edited item stays where it is in the list, even if it would now sort
   elsewhere.
+- Pressing a row's checkbox, or a blank part of the row, selects it. Pressing
+  another with Shift held selects every row between them too.
 - Two or more selected items can be combined into one. Recipes and plans that
   used any of them use the one that's left. This can't be undone, so the page
   asks first.

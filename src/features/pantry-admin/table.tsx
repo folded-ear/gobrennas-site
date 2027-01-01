@@ -6,6 +6,7 @@ import { useFragment } from "@apollo/client/react";
 import {
   Button,
   Checkbox,
+  type Key,
   type Selection,
   type SortDescriptor,
   Table,
@@ -30,7 +31,7 @@ type PantryTableProps = {
   columns: readonly ColumnId[];
   sort?: SortDescriptor;
   onSortChange: (sort: SortDescriptor) => void;
-  selectedIds: readonly string[];
+  selected: ReadonlySet<Key>;
   onSelectionChange: (selection: Selection) => void;
   /** The item whose duplicates are shown, if any. */
   duplicatesOf?: string;
@@ -48,9 +49,9 @@ function isCached(item: { id?: string } | null): item is PantryTableFragment {
 }
 
 /** I select one row, or all of them when I'm in the heading. */
-function SelectionBox() {
+function SelectionBox({ className }: { className?: string }) {
   return (
-    <Checkbox slot="selection">
+    <Checkbox slot="selection" className={className}>
       <Checkbox.Content>
         <Checkbox.Control>
           <Checkbox.Indicator />
@@ -79,7 +80,7 @@ export function PantryTable({
   columns,
   sort,
   onSortChange,
-  selectedIds,
+  selected,
   onSelectionChange,
   duplicatesOf,
   onFindDuplicates,
@@ -105,7 +106,7 @@ export function PantryTable({
           className="min-w-2xl table-fixed"
           keyboardNavigationBehavior="arrow"
           selectionMode="multiple"
-          selectedKeys={selectedIds}
+          selectedKeys={selected}
           onSelectionChange={onSelectionChange}
           sortDescriptor={sort}
           onSortChange={onSortChange}
@@ -176,7 +177,8 @@ export function PantryTable({
                 className={clsx(item.id === duplicatesOf && "font-bold italic")}
               >
                 <Table.Cell className={CELL}>
-                  <SelectionBox />
+                  {/* The row takes the press, as only it selects ranges. */}
+                  <SelectionBox className="pointer-events-none" />
                 </Table.Cell>
                 {shows("id") && (
                   <Table.Cell className={CELL}>{item.id}</Table.Cell>

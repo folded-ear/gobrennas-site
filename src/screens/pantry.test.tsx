@@ -378,6 +378,28 @@ describe("Pantry", () => {
     expect(screen.getByText("5 selected")).toBeVisible();
   });
 
+  it("selects a range with Shift, from the row pressed before", async () => {
+    const user = await show();
+    const press = (name: string) =>
+      user.click(within(rowOf(name)).getAllByRole("gridcell")[0]!);
+    const selected = () =>
+      screen
+        .getAllByRole("row", { selected: true })
+        .map((it) => within(it).getByRole("rowheader").textContent);
+
+    await press("kosher salt");
+    await user.keyboard("{Shift>}");
+    await press("butter");
+    expect(selected()).toEqual(["kosher salt", "flour", "sugar", "butter"]);
+
+    await press("flour");
+    expect(selected()).toEqual(["kosher salt", "flour"]);
+
+    await press("salt");
+    await user.keyboard("{/Shift}");
+    expect(selected()).toEqual(["salt", "kosher salt"]);
+  });
+
   it("finds an item's likely duplicates", async () => {
     const user = await show();
     expect(

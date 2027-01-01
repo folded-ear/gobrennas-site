@@ -103,8 +103,9 @@ export function PantryAdmin({
   const { combineItems, deleteItem } = useRemovals();
   const searchField = useRef<HTMLInputElement>(null);
   const isRemoved = useRef(false);
-  const { text, cursors, selectedIds } = list;
+  const { text, cursors, selected } = list;
   const ids = page?.items.map((it) => it.id) ?? [];
+  const selectedIds = ids.filter((id) => selected.has(id));
 
   useEffect(() => {
     const timer = setTimeout(() => onListChange(search), SEARCH_DELAY_MS);
@@ -159,7 +160,7 @@ export function PantryAdmin({
               columns={columns}
               sort={list.sort}
               onSortChange={(by) => onListChange((it) => sort(it, by))}
-              selectedIds={selectedIds}
+              selected={selected}
               onSelectionChange={(keys) =>
                 onListChange((it) => select(it, keys, ids))
               }

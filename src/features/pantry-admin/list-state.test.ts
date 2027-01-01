@@ -21,9 +21,9 @@ const DEEP: ListState = {
   query: "salt",
   sort: { column: "name", direction: "descending" },
   cursors: [FIRST_CURSOR, SECOND_CURSOR],
-  selectedIds: ["1", "2"],
+  selected: new Set(["1", "2"]),
 };
-const RESTARTED = { cursors: [], selectedIds: [] };
+const RESTARTED = { cursors: [], selected: new Set() };
 
 describe("list state", () => {
   it("searches from the first page, with nothing selected", () => {
@@ -82,7 +82,7 @@ describe("list state", () => {
     expect(second).toEqual({
       ...DEEP,
       cursors: [FIRST_CURSOR],
-      selectedIds: [],
+      selected: new Set(),
     });
 
     const third = nextPage(
@@ -90,18 +90,14 @@ describe("list state", () => {
       SECOND_CURSOR,
     );
     expect(third.cursors).toEqual([FIRST_CURSOR, SECOND_CURSOR]);
-    expect(third.selectedIds).toEqual([]);
+    expect(third.selected).toEqual(new Set());
 
     expect(previousPage(third)).toEqual(second);
   });
 
   it("selects the rows shown when asked for all", () => {
-    expect(select(INITIAL_LIST_STATE, "all", ["3", "4"]).selectedIds).toEqual([
-      "3",
-      "4",
-    ]);
-    expect(
-      select(INITIAL_LIST_STATE, new Set(["4"]), ["3", "4"]).selectedIds,
-    ).toEqual(["4"]);
+    expect(select(INITIAL_LIST_STATE, "all", ["3", "4"]).selected).toEqual(
+      new Set(["3", "4"]),
+    );
   });
 });

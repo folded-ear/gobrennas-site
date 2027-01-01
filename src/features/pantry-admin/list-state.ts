@@ -9,21 +9,24 @@ export type ListState = {
   readonly sort?: SortDescriptor;
   /** The cursor each page after the first started from. */
   readonly cursors: readonly string[];
-  readonly selectedIds: readonly string[];
+  /** As the table gave it, since it notes where a range would start. */
+  readonly selected: ReadonlySet<Key>;
 };
+
+const NONE: ReadonlySet<Key> = new Set();
 
 export const INITIAL_LIST_STATE: ListState = {
   text: "",
   query: "",
   cursors: [],
-  selectedIds: [],
+  selected: NONE,
 };
 
 const DUPLICATES_PREFIX = "duplicates:";
 /** Counts are sorted to find the biggest. */
 const MOST_FIRST: ReadonlySet<Key> = new Set(["duplicateCount", "useCount"]);
 
-const FIRST_PAGE = { cursors: [], selectedIds: [] };
+const FIRST_PAGE = { cursors: [], selected: NONE };
 
 export function typeText(state: ListState, text: string): ListState {
   return { ...state, text };
@@ -63,18 +66,19 @@ export function nextPage(state: ListState, endCursor: string): ListState {
   return {
     ...state,
     cursors: [...state.cursors, endCursor],
-    selectedIds: [],
+    selected: NONE,
   };
 }
 
 export function previousPage(state: ListState): ListState {
-  return { ...state, cursors: state.cursors.slice(0, -1), selectedIds: [] };
+  return { ...state, cursors: state.cursors.slice(0, -1), selected: NONE };
 }
 
 export function deselect(state: ListState, ids: readonly string[]): ListState {
+  const gone = new Set<Key>(ids);
   return {
     ...state,
-    selectedIds: state.selectedIds.filter((id) => !ids.includes(id)),
+    selected: new Set([...state.selected].filter((id) => !gone.has(id))),
   };
 }
 
@@ -86,9 +90,6 @@ export function select(
 ): ListState {
   return {
     ...state,
-    selectedIds:
-      selection === "all"
-        ? shownIds
-        : shownIds.filter((id) => selection.has(id)),
+    selected: selection === "all" ? new Set(shownIds) : selection,
   };
 }
