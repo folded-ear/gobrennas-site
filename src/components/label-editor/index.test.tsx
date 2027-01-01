@@ -97,7 +97,7 @@ describe("LabelEditor", () => {
 
   it("opens and selects an existing label with the keyboard without submitting the recipe", async () => {
     const user = userEvent.setup();
-    const submit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const submit = vi.fn((event: React.SubmitEvent) => event.preventDefault());
     render(
       <form onSubmit={submit}>
         <Editor />

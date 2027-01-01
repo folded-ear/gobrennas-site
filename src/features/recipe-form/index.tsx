@@ -1,50 +1,29 @@
 "use client";
 
 import { FormTextField } from "@/components/form-text-field";
-import {
-  LabelEditor,
-  type LabelSuggestions
-} from "@/components/label-editor";
+import { LabelEditor, type LabelSuggestions } from "@/components/label-editor";
 import { SectionHeader } from "@/components/section-header";
 import { PhotoEditor } from "@/features/recipe-photo-editor";
 import { usePhotoUpload } from "@/features/recipe-photo-editor/use-photo-upload";
 import type { RecipeDraftWrites } from "@/lib/recipe-draft-writes";
-import type {
-  SavedPhoto,
-  UploadPhoto
-} from "@/lib/recipe-photo/types";
-import {
-  Alert,
-  Button,
-  Form,
-  Spinner
-} from "@heroui/react";
+import type { SavedPhoto, UploadPhoto } from "@/lib/recipe-photo/types";
+import { Alert, Button, Form, Spinner } from "@heroui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  type FormEvent,
   type ReactNode,
+  type SyntheticEvent,
   useEffect,
   useRef,
-  useState
+  useState,
 } from "react";
-import {
-  Controller,
-  useForm,
-  useWatch
-} from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { DeleteRecipeButton } from "./delete-recipe-button";
-import {
-  appendDirectionsText,
-  appendIngredientLines
-} from "./draft-writes";
+import { appendDirectionsText, appendIngredientLines } from "./draft-writes";
 import { RecipeFormError } from "./edit-recipe-draft";
 import type { RecognizeIngredient } from "./ingredient-recognition";
 import { IngredientRows } from "./ingredient-rows";
 import { OwnedSections } from "./owned-sections";
-import {
-  type RecipeDraft,
-  recipeDraftSchema
-} from "./recipe-draft";
+import { type RecipeDraft, recipeDraftSchema } from "./recipe-draft";
 import { createRecognitionQueue } from "./recognition-queue";
 
 /** What a screen may add to the form: controls, and content that writes. */
@@ -166,7 +145,7 @@ export function RecipeForm({
   }
 
   async function handleFormSubmit(
-    event: FormEvent<HTMLFormElement>,
+    event: SyntheticEvent<HTMLFormElement>,
   ): Promise<void> {
     event.preventDefault();
     if (isSubmittingRef.current || !photoUpload.canSave()) {
